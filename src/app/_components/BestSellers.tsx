@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
-import { useCopy } from '@/components/LangProvider';
 import { PhotoNote } from '@/components/PhotoNote';
 import { ProductCard } from '@/components/ProductCard';
 import type { CategorySlug, ProductCard as Product } from '@/lib/contract';
+import { copy } from '@/lib/copy';
 import { storefront } from '@/lib/storefront-client';
 
 const SHOWN = 4;
@@ -14,7 +14,7 @@ const FILTERS: (CategorySlug | null)[] = [null, 'kitchen', 'textiles', 'lighting
 
 /** The featured products, of every category or of one. */
 export function BestSellers() {
-  const { bag, categories, error, home, loading, nav } = useCopy();
+  const { bag, categories, error, home, loading, nav } = copy;
   const [category, setCategory] = useState<CategorySlug | null>(null);
   const [products, setProducts] = useState<Product[] | null>(null);
   const [failed, setFailed] = useState(false);

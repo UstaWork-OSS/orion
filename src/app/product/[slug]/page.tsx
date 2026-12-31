@@ -1,22 +1,22 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ProductView } from '@/components/catalogue/ProductView';
-import { copyFor } from '@/lib/copy';
+import { copy } from '@/lib/copy';
 import { appUrl } from '@/lib/env';
 import { productPhoto } from '@/lib/images';
-import { localize } from '@/lib/lang';
-import { getLang } from '@/lib/request-lang';
 import { readProduct } from '@/lib/server/read-product';
+
+// Stock and prices are read for every request, never at build time.
+export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const [{ slug }, lang] = await Promise.all([params, getLang()]);
+  const { slug } = await params;
   const product = await readProduct(slug);
   if (product === 'missing') notFound();
-  if (!product) return { title: copyFor(lang).nav.shop };
-  const title = localize(product.title, lang);
-  const description = localize(product.description, lang);
+  if (!product) return { title: copy.nav.shop };
+  const { title, description } = product;
   const path = `/product/${slug}`;
   const photo = productPhoto(product.image.slug, product.image.view);
   return {
@@ -29,8 +29,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
-  // The cookies are read first, so the page is never rendered ahead of time.
-  await getLang();
   const { slug } = await params;
   const product = await readProduct(slug);
   if (product === 'missing') notFound();

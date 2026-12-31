@@ -4,11 +4,10 @@ import Link from 'next/link';
 import { NO_FILTERS, shopHref, type ShopFilters } from '@/components/catalogue/shop-query';
 import type { useProductList } from '@/components/catalogue/useProductList';
 import { EmptyState } from '@/components/EmptyState';
-import { useCopy } from '@/components/LangProvider';
 import { PhotoNote } from '@/components/PhotoNote';
 import { ProductCard } from '@/components/ProductCard';
 import type { CategorySlug } from '@/lib/contract';
-import { fill } from '@/lib/copy';
+import { copy, fill } from '@/lib/copy';
 
 type Props = {
   category: CategorySlug | null;
@@ -19,7 +18,7 @@ type Props = {
 
 /** The found products with their pages, or why there are none. */
 export function ShopResults({ category, filters, result, onClear }: Props) {
-  const { error, shop } = useCopy();
+  const { error, shop } = copy;
   const { failed, list, loading, retry } = result;
   if (failed) {
     return (

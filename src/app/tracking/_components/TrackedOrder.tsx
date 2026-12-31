@@ -1,17 +1,16 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useCopy, useLang } from '@/components/LangProvider';
 import { CopyButton } from '@/components/order/CopyButton';
 import { formatDay, orderSteps, reachedAt } from '@/components/order/order-status';
 import { OrderLines } from '@/components/order/OrderLines';
 import { StatusBadge } from '@/components/order/StatusBadge';
 import { TotalsList } from '@/components/TotalsList';
 import type { TrackingResult } from '@/lib/contract';
-import { fill } from '@/lib/copy';
+import { copy, fill } from '@/lib/copy';
 
 function Shipment({ order }: { order: TrackingResult }) {
-  const { tracking } = useCopy();
+  const { tracking } = copy;
   const { carrier, trackingNumber } = order;
   const sent = order.status === 'shipped' || order.status === 'delivered';
   if (!carrier && !trackingNumber) return <p className="muted">{sent ? tracking.noNumber : tracking.notShipped}</p>;
@@ -31,8 +30,7 @@ function Shipment({ order }: { order: TrackingResult }) {
 
 /** The found order. Its title takes the focus, so the answer is read out. */
 export function TrackedOrder({ order }: { order: TrackingResult }) {
-  const lang = useLang();
-  const { checkout, confirmation, status, tracking } = useCopy();
+  const { checkout, confirmation, status, tracking } = copy;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), [order]);
 
@@ -46,12 +44,12 @@ export function TrackedOrder({ order }: { order: TrackingResult }) {
         </div>
         <div className="card-body stack">
           <p className="small muted">
-            {fill(confirmation.placed, { date: formatDay(order.createdAt, lang) })} · {order.paymentMethod === 'bank_transfer' ? checkout.bank : checkout.cash}
+            {fill(confirmation.placed, { date: formatDay(order.createdAt) })} · {order.paymentMethod === 'bank_transfer' ? checkout.bank : checkout.cash}
           </p>
           {order.status === 'cancelled' ? (
             <div className="callout callout-negative">
               <p>
-                {cancelledAt ? fill(tracking.cancelledOn, { date: formatDay(cancelledAt, lang) }) : tracking.cancelled}{' '}
+                {cancelledAt ? fill(tracking.cancelledOn, { date: formatDay(cancelledAt) }) : tracking.cancelled}{' '}
                 {tracking.cancelledHelp}
               </p>
             </div>
@@ -60,7 +58,7 @@ export function TrackedOrder({ order }: { order: TrackingResult }) {
               {orderSteps(order).map((step) => (
                 <li key={step.status} className="step" aria-current={step.current ? 'step' : undefined}>
                   <strong>{status[step.status]}</strong>
-                  {step.at ? <p>{formatDay(step.at, lang)}</p> : null}
+                  {step.at ? <p>{formatDay(step.at)}</p> : null}
                 </li>
               ))}
             </ol>

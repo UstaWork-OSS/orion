@@ -6,11 +6,9 @@ import { ProductOptions } from '@/components/catalogue/ProductOptions';
 import { ProductTerms } from '@/components/catalogue/ProductTerms';
 import { useCart } from '@/components/CartProvider';
 import { Icon } from '@/components/Icon';
-import { useCopy, useLang } from '@/components/LangProvider';
 import { StoreText } from '@/components/StoreText';
 import type { ProductDetail } from '@/lib/contract';
-import { fill } from '@/lib/copy';
-import { localize } from '@/lib/lang';
+import { copy, fill } from '@/lib/copy';
 import { formatMoney } from '@/lib/money';
 
 type Props = {
@@ -22,20 +20,18 @@ type Props = {
 
 /** Everything needed to choose a variant and put it in the bag. */
 export function ProductBuy({ product, stale, onRefresh }: Props) {
-  const lang = useLang();
-  const { bag, card, productPage: copy } = useCopy();
+  const { bag, card, productPage: words } = copy;
   const { add } = useCart();
-  const { variants } = product;
+  const { title, variants } = product;
   const [choice, setChoice] = useState(() => firstChoice(variants));
   const [wanted, setWanted] = useState(1);
   const [adding, setAdding] = useState(false);
 
-  const title = localize(product.title, lang);
   const variant = findVariant(variants, choice);
   const available = variant?.available ?? 0;
   const most = Math.min(MAX_QUANTITY, available);
   const quantity = Math.max(1, Math.min(wanted, most));
-  const compareAt = variant ? variant.compareAtKurus : product.compareAtKurus;
+  const compareAt = variant ? variant.compareAtCents : product.compareAtCents;
   const stock =
     !variant || available === 0 ? { text: card.soldOut, tone: 'badge-negative' }
     : variant.stock === 'low_stock' ? { text: fill(bag.onlyLeft, { count: available }), tone: 'badge-warning' }
@@ -51,42 +47,42 @@ export function ProductBuy({ product, stale, onRefresh }: Props) {
   }
 
   const specs = [
-    [copy.materials, localize(product.materials, lang)],
-    [copy.dimensions, localize(product.dimensions, lang)],
-    [copy.care, localize(product.care, lang)],
-    [copy.sku, variant?.sku ?? ''],
+    [words.materials, product.materials],
+    [words.dimensions, product.dimensions],
+    [words.care, product.care],
+    [words.sku, variant?.sku ?? ''],
   ].filter(([, text]) => text);
   return (
     <div className="product-buy">
       <h1>{title}</h1>
       <div className="field">
         <p className="price">
-          {formatMoney(variant?.priceKurus ?? product.fromPriceKurus, lang)}
+          {formatMoney(variant?.priceCents ?? product.fromPriceCents)}
           {compareAt !== null ? (
             <>
               {' '}
               <span className="visually-hidden">{card.was}</span>
-              <s>{formatMoney(compareAt, lang)}</s>
+              <s>{formatMoney(compareAt)}</s>
             </>
           ) : null}
         </p>
-        <p className="caption"><StoreText text={copy.vat} /></p>
+        <p className="caption"><StoreText text={words.vat} /></p>
       </div>
-      <p className="product-text">{localize(product.description, lang)}</p>
+      <p className="product-text">{product.description}</p>
       <ProductOptions
-        title={copy.colour}
-        items={product.colors.map(({ key, label, hex }) => ({ key, hex, label: localize(label, lang), available: hasColor(variants, key) }))}
+        title={words.colour}
+        items={product.colors.map(({ key, label, hex }) => ({ key, hex, label, available: hasColor(variants, key) }))}
         chosen={choice.color}
         onChoose={(color) => setChoice(chooseColor(variants, choice, color))}
       />
       <ProductOptions
-        title={copy.size}
-        items={product.sizes.map(({ key, label }) => ({ key, label: localize(label, lang), available: hasSize(variants, choice.color, key) }))}
+        title={words.size}
+        items={product.sizes.map(({ key, label }) => ({ key, label, available: hasSize(variants, choice.color, key) }))}
         chosen={choice.size}
         onChoose={(size) => setChoice({ ...choice, size })}
       />
       <div role="status"><span className={`badge ${stock.tone}`}>{stock.text}</span></div>
-      {stale ? <p className="hint">{copy.stale}</p> : null}
+      {stale ? <p className="hint">{words.stale}</p> : null}
       <div className="product-add">
         <div className="stepper" role="group" aria-label={fill(bag.quantity, { title })}>
           <button type="button" aria-label={bag.fewer} aria-disabled={quantity <= 1} onClick={() => setWanted(Math.max(1, quantity - 1))}>
@@ -99,11 +95,11 @@ export function ProductBuy({ product, stale, onRefresh }: Props) {
         </div>
         {/* Not disabled while sending, so the bag can give the focus back. */}
         <button type="button" className="btn btn-primary btn-lg" disabled={available === 0} aria-disabled={adding || undefined} onClick={() => void addToBag()}>
-          {available === 0 ? card.soldOut : adding ? copy.adding : copy.add}
+          {available === 0 ? card.soldOut : adding ? words.adding : words.add}
         </button>
       </div>
       <section className="product-details" aria-labelledby="product-details-title">
-        <h2 id="product-details-title">{copy.details}</h2>
+        <h2 id="product-details-title">{words.details}</h2>
         <dl className="product-spec">
           {specs.map(([name, text]) => (
             <div key={name}>

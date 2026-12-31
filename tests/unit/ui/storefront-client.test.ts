@@ -12,8 +12,8 @@ afterEach(() => vi.unstubAllGlobals());
 describe('storefront client', () => {
   it('asks only for the filters that are set', () => {
     expect(productsPath({})).toBe('/api/products');
-    expect(productsPath({ q: 'a&b', category: undefined, inStock: false, minKurus: 0, page: 2 })).toBe(
-      '/api/products?q=a%26b&minKurus=0&page=2',
+    expect(productsPath({ q: 'a&b', category: undefined, inStock: false, minCents: 0, page: 2 })).toBe(
+      '/api/products?q=a%26b&minCents=0&page=2',
     );
   });
 

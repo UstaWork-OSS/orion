@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
-import { useCopy } from '@/components/LangProvider';
+import { copy } from '@/lib/copy';
 
 const SHOWN_MS = 6000;
 
@@ -16,7 +16,7 @@ export function useToast() {
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const { toast } = useCopy();
+  const { toast } = copy;
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(0);
   const dismiss = useCallback((id: number) => setToasts((all) => all.filter((item) => item.id !== id)), []);

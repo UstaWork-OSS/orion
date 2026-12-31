@@ -1,9 +1,9 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useCopy } from '@/components/LangProvider';
 import { useToast } from '@/components/ToastProvider';
 import type { ApiErrorCode, Cart } from '@/lib/contract';
+import { copy } from '@/lib/copy';
 import { storefront, toFailure } from '@/lib/storefront-client';
 
 /** Null when the change was made, else why it was not. */
@@ -39,7 +39,7 @@ export function useCart(): CartValue {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { apiErrors } = useCopy();
+  const { apiErrors } = copy;
   const showToast = useToast();
   const [cart, setCart] = useState<Cart | null>(null);
   const [failed, setFailed] = useState(false);

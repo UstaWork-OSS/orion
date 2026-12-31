@@ -1,11 +1,11 @@
 'use client';
 
-import { useCopy } from '@/components/LangProvider';
 import { useStore } from '@/components/StoreProvider';
+import { copy } from '@/lib/copy';
 
 /** The store's phone, email and address; marked as examples in the demo. */
 export function StoreContact() {
-  const { footer, loading } = useCopy();
+  const { footer, loading } = copy;
   const { store, failed } = useStore();
   if (!store) return <p>{failed ? footer.noContact : loading}</p>;
   const details = [

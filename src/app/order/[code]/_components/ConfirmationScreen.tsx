@@ -3,20 +3,18 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ErrorState } from '@/components/ErrorState';
-import { useCopy, useLang } from '@/components/LangProvider';
 import { CopyButton } from '@/components/order/CopyButton';
 import { formatDay } from '@/components/order/order-status';
 import { OrderLines } from '@/components/order/OrderLines';
 import { StatusBadge } from '@/components/order/StatusBadge';
 import { TotalsList } from '@/components/TotalsList';
 import type { ApiErrorCode, OrderConfirmation } from '@/lib/contract';
-import { fill } from '@/lib/copy';
+import { copy, fill } from '@/lib/copy';
 import { storefront, toFailure } from '@/lib/storefront-client';
 import { TransferDetails } from './TransferDetails';
 
 export function ConfirmationScreen({ code }: { code: string }) {
-  const lang = useLang();
-  const { apiErrors, checkout, confirmation, loading } = useCopy();
+  const { apiErrors, checkout, confirmation, loading } = copy;
   const [order, setOrder] = useState<OrderConfirmation | null>(null);
   const [problem, setProblem] = useState<ApiErrorCode | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -82,7 +80,7 @@ export function ConfirmationScreen({ code }: { code: string }) {
           <CopyButton value={order.code} what={confirmation.code} />
           <StatusBadge status={order.status} />
         </div>
-        <p className="small muted">{fill(confirmation.placed, { date: formatDay(order.createdAt, lang) })}</p>
+        <p className="small muted">{fill(confirmation.placed, { date: formatDay(order.createdAt) })}</p>
         <p>{fill(confirmation.keep, { email: order.email })}</p>
         <div className="cluster">
           <Link className="btn btn-primary" href={`/tracking?code=${encodeURIComponent(order.code)}`}>{confirmation.track}</Link>
@@ -91,7 +89,7 @@ export function ConfirmationScreen({ code }: { code: string }) {
       </div>
       <div className="order-columns">
         <div className="stack">
-          {awaitsTransfer && order.bankTransfer ? <TransferDetails bank={order.bankTransfer} totalKurus={order.totals.totalKurus} /> : null}
+          {awaitsTransfer && order.bankTransfer ? <TransferDetails bank={order.bankTransfer} totalCents={order.totals.totalCents} /> : null}
           {order.status === 'pending' ? (
             <section className="card" aria-labelledby="order-next">
               <div className="card-header"><h2 className="card-title" id="order-next">{confirmation.next}</h2></div>
@@ -106,7 +104,7 @@ export function ConfirmationScreen({ code }: { code: string }) {
               <address className="order-address">
                 {order.fullName}<br />
                 {order.addressLine}<br />
-                {order.postalCode} {order.district}, {order.city}<br />
+                {order.city}, {order.region} {order.postalCode}<br />
                 {order.phone}
               </address>
               <p className="small muted">

@@ -1,48 +1,47 @@
 import type { Page } from '@playwright/test';
 import type { ApiError, Cart, CartLine, CategorySlug, ColorOption, ProductCard, ProductList, Store } from '../../../src/lib/contract';
 
-const same = (text: string) => ({ en: text, tr: text });
 
-function product(slug: string, title: string, category: CategorySlug, fromPriceKurus: number): ProductCard {
+function product(slug: string, title: string, category: CategorySlug, fromPriceCents: number): ProductCard {
   return {
     slug,
-    title: same(title),
+    title,
     category,
-    fromPriceKurus,
-    compareAtKurus: null,
+    fromPriceCents,
+    compareAtCents: null,
     hasPriceRange: false,
     stock: 'in_stock',
     isNew: false,
-    image: { slug, view: 'main', alt: same(title) },
+    image: { slug, view: 'main', alt: title },
     colors: [],
   };
 }
 
-const MUG = product('speckled-mug', 'Speckled mug', 'kitchen', 40000);
-const LAMP = product('brass-table-lamp', 'Brass table lamp', 'lighting', 300000);
-const VASE = product('ceramic-vase', 'Ceramic vase', 'decor', 90000);
-const FREE_FROM = 1000000;
-const SHIPPING = 9900;
+const MUG = product('speckled-mug', 'Speckled mug', 'kitchen', 2400);
+const LAMP = product('brass-table-lamp', 'Brass table lamp', 'lighting', 18000);
+const VASE = product('ceramic-vase', 'Ceramic vase', 'decor', 5400);
+const FREE_FROM = 15000;
+const SHIPPING = 900;
 
 export const SAMPLE_CODE = 'ORION10';
 
 const STORE: Store & { colors: ColorOption[] } = {
   name: 'UstaWork Orion',
-  tagline: same('Sample'),
+  tagline: 'Sample',
   isDemo: true,
-  phone: '+90 212 555 01 47',
+  phone: '+1 202 555 0147',
   email: 'hello@orion.example',
-  address: 'Beyoğlu, İstanbul',
-  shippingKurus: SHIPPING,
-  freeShippingFromKurus: FREE_FROM,
+  address: '12 Market Street, Springfield',
+  shippingCents: SHIPPING,
+  freeShippingFromCents: FREE_FROM,
   vatPercent: 20,
-  deliveryTerms: same('Sample delivery terms'),
-  returnTerms: same('Sample return terms'),
+  deliveryTerms: 'Sample delivery terms',
+  returnTerms: 'Sample return terms',
   categories: [],
   collections: [],
   colors: [
-    { key: 'sand', label: same('Sand'), hex: '#D8C7A9' },
-    { key: 'ink', label: same('Ink'), hex: '#22303C' },
+    { key: 'sand', label: 'Sand', hex: '#D8C7A9' },
+    { key: 'ink', label: 'Ink', hex: '#22303C' },
   ],
 };
 
@@ -56,9 +55,9 @@ function toLine({ variantId, product: item, quantity, available }: Held): CartLi
     color: null,
     size: null,
     image: item.image,
-    unitPriceKurus: item.fromPriceKurus,
+    unitPriceCents: item.fromPriceCents,
     quantity,
-    lineTotalKurus: item.fromPriceKurus * quantity,
+    lineTotalCents: item.fromPriceCents * quantity,
     available,
     problem: available === 0 ? 'sold_out' : quantity > available ? 'insufficient_stock' : null,
   };
@@ -66,19 +65,19 @@ function toLine({ variantId, product: item, quantity, available }: Held): CartLi
 
 function toCart(held: Held[], code: string | null): Cart {
   const lines = held.map(toLine);
-  const subtotalKurus = lines.reduce((sum, line) => sum + line.lineTotalKurus, 0);
-  const discountKurus = code ? subtotalKurus / 10 : 0;
-  const untilFreeShippingKurus = Math.max(0, FREE_FROM - subtotalKurus + discountKurus);
-  const shippingKurus = lines.length > 0 && untilFreeShippingKurus > 0 ? SHIPPING : 0;
-  const totalKurus = subtotalKurus - discountKurus + shippingKurus;
+  const subtotalCents = lines.reduce((sum, line) => sum + line.lineTotalCents, 0);
+  const discountCents = code ? subtotalCents / 10 : 0;
+  const untilFreeShippingCents = Math.max(0, FREE_FROM - subtotalCents + discountCents);
+  const shippingCents = lines.length > 0 && untilFreeShippingCents > 0 ? SHIPPING : 0;
+  const totalCents = subtotalCents - discountCents + shippingCents;
   return {
     lines,
     itemCount: lines.reduce((sum, line) => sum + line.quantity, 0),
-    discount: code ? { code, amountKurus: discountKurus } : null,
+    discount: code ? { code, amountCents: discountCents } : null,
     removedDiscountCode: null,
-    totals: { subtotalKurus, discountKurus, shippingKurus, totalKurus, vatIncludedKurus: Math.round(totalKurus / 6) },
-    untilFreeShippingKurus,
-    freeShippingFromKurus: FREE_FROM,
+    totals: { subtotalCents, discountCents, shippingCents, totalCents, vatIncludedCents: Math.round(totalCents / 6) },
+    untilFreeShippingCents,
+    freeShippingFromCents: FREE_FROM,
     canCheckout: lines.length > 0 && lines.every((line) => line.problem === null),
   };
 }

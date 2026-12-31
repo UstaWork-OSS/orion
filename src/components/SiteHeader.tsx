@@ -1,11 +1,10 @@
 import { Bag } from '@/components/Bag';
 import { Brand } from '@/components/Brand';
 import { Icon } from '@/components/Icon';
-import { LangSwitch } from '@/components/LangSwitch';
 import { SiteNav } from '@/components/SiteNav';
-import type { Copy } from '@/lib/copy';
+import { copy } from '@/lib/copy';
 
-export function SiteHeader({ copy }: { copy: Copy }) {
+export function SiteHeader() {
   return (
     <>
       <header className="site-header">
@@ -19,7 +18,6 @@ export function SiteHeader({ copy }: { copy: Copy }) {
                 <input className="input" type="search" name="q" maxLength={80} placeholder={copy.header.searchHint} aria-label={copy.header.search} />
               </label>
             </form>
-            <LangSwitch />
             <Bag />
           </div>
         </div>

@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg';
-import type { Cart, CartLine, Localized } from '@/lib/contract';
+import type { Cart, CartLine } from '@/lib/contract';
 import { db } from '@/lib/db';
 import { hashCartToken, newCartToken } from './cartCookie';
 import { ApiFailure } from './http';
@@ -16,11 +16,11 @@ export type CartItem = {
   variantId: string;
   sku: string;
   productSlug: string;
-  title: Localized;
-  color: Localized | null;
-  size: Localized | null;
-  imageAlt: Localized | null;
-  unitPriceKurus: number;
+  title: string;
+  color: string | null;
+  size: string | null;
+  imageAlt: string | null;
+  unitPriceCents: number;
   quantity: number;
   /** 0 as well when the variant or its product is no longer for sale. */
   available: number;
@@ -29,7 +29,7 @@ export type CartItem = {
 export type CartDiscount = DiscountRules & { id: string; code: string };
 
 function toLine(item: CartItem): CartLine {
-  const { variantId, productSlug, title, color, size, unitPriceKurus, quantity, available } = item;
+  const { variantId, productSlug, title, color, size, unitPriceCents, quantity, available } = item;
   return {
     variantId,
     productSlug,
@@ -37,9 +37,9 @@ function toLine(item: CartItem): CartLine {
     color,
     size,
     image: { slug: productSlug, view: 'main', alt: item.imageAlt ?? title },
-    unitPriceKurus,
+    unitPriceCents,
     quantity,
-    lineTotalKurus: unitPriceKurus * quantity,
+    lineTotalCents: unitPriceCents * quantity,
     available,
     problem: available <= 0 ? 'sold_out' : quantity > available ? 'insufficient_stock' : null,
   };
@@ -48,24 +48,24 @@ function toLine(item: CartItem): CartLine {
 /** Works a cart out from what the database says now; nothing in it is stored. */
 export function evaluateCart(items: CartItem[], discount: CartDiscount | null, rules: ShopRules, now: Date): Cart {
   const lines = items.map(toLine);
-  const subtotal = lines.reduce((sum, line) => sum + line.lineTotalKurus, 0);
+  const subtotal = lines.reduce((sum, line) => sum + line.lineTotalCents, 0);
   const usable = discount !== null && discountProblem(discount, subtotal, now) === null;
-  const amountKurus = usable ? discountAmount(discount, subtotal) : 0;
-  const totals = calculateTotals(subtotal, amountKurus, rules);
+  const amountCents = usable ? discountAmount(discount, subtotal) : 0;
+  const totals = calculateTotals(subtotal, amountCents, rules);
   return {
     lines,
     itemCount: lines.reduce((sum, line) => sum + line.quantity, 0),
-    discount: usable ? { code: discount.code, amountKurus } : null,
+    discount: usable ? { code: discount.code, amountCents } : null,
     removedDiscountCode: discount && !usable ? discount.code : null,
     totals,
-    untilFreeShippingKurus: untilFreeShipping(subtotal - amountKurus, rules),
-    freeShippingFromKurus: rules.freeShippingFromKurus,
-    canCheckout: lines.length > 0 && totals.totalKurus > 0 && lines.every((line) => line.problem === null),
+    untilFreeShippingCents: untilFreeShipping(subtotal - amountCents, rules),
+    freeShippingFromCents: rules.freeShippingFromCents,
+    canCheckout: lines.length > 0 && totals.totalCents > 0 && lines.every((line) => line.problem === null),
   };
 }
 
 const DISCOUNT_COLUMNS = `
-  d.id, d.code, d.kind, d.percent, d.amount_kurus AS "amountKurus", d.min_subtotal_kurus AS "minSubtotalKurus",
+  d.id, d.code, d.kind, d.percent, d.amount_cents AS "amountCents", d.min_subtotal_cents AS "minSubtotalCents",
   d.starts_at AS "startsAt", d.expires_at AS "expiresAt", d.usage_limit AS "usageLimit",
   d.used_count AS "usedCount", d.is_active AS "isActive"`;
 
@@ -77,11 +77,8 @@ export async function loadCart(on: Queryable, cartId: string | null): Promise<Lo
   if (!cartId) return { cart: evaluateCart([], null, rules, new Date()), items: [], discount: null };
   const { rows: items } = await on.query<CartItem>(
     `SELECT v.id AS "variantId", v.sku, p.slug AS "productSlug",
-            jsonb_build_object('en', p.title_en, 'tr', p.title_tr) AS title,
-            CASE WHEN k.key IS NOT NULL THEN jsonb_build_object('en', k.label_en, 'tr', k.label_tr) END AS color,
-            CASE WHEN z.key IS NOT NULL THEN jsonb_build_object('en', z.label_en, 'tr', z.label_tr) END AS size,
-            CASE WHEN m.id IS NOT NULL THEN jsonb_build_object('en', m.alt_en, 'tr', m.alt_tr) END AS "imageAlt",
-            v.price_kurus AS "unitPriceKurus", i.quantity,
+            p.title, k.label AS color, z.label AS size, m.alt AS "imageAlt",
+            v.price_cents AS "unitPriceCents", i.quantity,
             CASE WHEN v.is_active AND p.status = 'active' THEN v.stock ELSE 0 END AS available
      FROM cart_items i
      JOIN product_variants v ON v.id = i.variant_id
@@ -221,7 +218,7 @@ export async function applyDiscount(token: string | null, code: string): Promise
     ]);
     if (!rows[0]) throw new ApiFailure('discount_invalid');
     const { cart } = await loadCart(client, cartId);
-    const problem = discountProblem(rows[0], cart.totals.subtotalKurus, new Date());
+    const problem = discountProblem(rows[0], cart.totals.subtotalCents, new Date());
     if (problem) throw new ApiFailure(problem);
     await client.query('UPDATE carts SET discount_id = $2 WHERE id = $1', [cartId, rows[0].id]);
     return settle(client, cartId);

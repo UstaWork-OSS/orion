@@ -1,16 +1,6 @@
-// Folds text the way products.search_text is folded in the database: no
-// Turkish letters and no capitals, so "SEDIR", "sedir" and "Sedir" all match.
-
-const LETTERS: Record<string, string> = {
-  Ç: 'c', Ğ: 'g', İ: 'i', I: 'i', Ö: 'o', Ş: 's', Ü: 'u',
-  ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u',
-};
-
+/** Lower-cases text as products.search_text is in the database, so capitals never matter. */
 export function foldSearch(text: string): string {
-  return text
-    .normalize('NFC')
-    .replace(/[ÇĞİIÖŞÜçğıöşü]/g, (letter) => LETTERS[letter])
-    .toLowerCase();
+  return text.normalize('NFC').toLowerCase();
 }
 
 /** One LIKE pattern per word; every word has to be found. */

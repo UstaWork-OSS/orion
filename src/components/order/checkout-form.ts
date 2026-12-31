@@ -1,21 +1,20 @@
 import type { ApiError, CreateOrderRequest } from '@/lib/contract';
 
 /** What the buyer types, in the order it stands on the screen. */
-export const DETAIL_NAMES = ['email', 'phone', 'fullName', 'addressLine', 'district', 'city', 'postalCode'] as const;
+export const DETAIL_NAMES = ['email', 'phone', 'fullName', 'addressLine', 'city', 'region', 'postalCode'] as const;
 
 export type DetailName = (typeof DETAIL_NAMES)[number];
 export type Details = Pick<CreateOrderRequest, DetailName>;
 export type FieldProblems = NonNullable<ApiError['error']['fields']>;
 
+/** 7 to 15 digits, with an optional leading + and separators. */
+const PHONE = /^\+?(?:[ ()-]*\d){7,15}$/;
+/** 3 to 10 letters, digits, spaces or hyphens, with a letter or digit at each end. */
+const POSTAL_CODE = /^[A-Za-z0-9][A-Za-z0-9 -]{1,8}[A-Za-z0-9]$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function isEmail(value: string): boolean {
   return EMAIL.test(value);
-}
-
-function isPhone(value: string): boolean {
-  const digits = value.replace(/\D/g, '').length;
-  return /^\+?[\d\s().-]+$/.test(value) && digits >= 10 && digits <= 15;
 }
 
 export function readText(data: FormData, name: string): string {
@@ -29,8 +28,8 @@ export function readDetails(data: FormData): Details {
     phone: readText(data, 'phone'),
     fullName: readText(data, 'fullName'),
     addressLine: readText(data, 'addressLine'),
-    district: readText(data, 'district'),
     city: readText(data, 'city'),
+    region: readText(data, 'region'),
     postalCode: readText(data, 'postalCode'),
   };
 }
@@ -42,8 +41,8 @@ export function checkDetails(details: Details): FieldProblems {
     if (!details[name]) problems[name] = 'required';
   }
   if (details.email && !isEmail(details.email)) problems.email = 'invalid';
-  if (details.phone && !isPhone(details.phone)) problems.phone = 'invalid';
-  if (details.postalCode && !/^\d{5}$/.test(details.postalCode)) problems.postalCode = 'invalid';
+  if (details.phone && !PHONE.test(details.phone)) problems.phone = 'invalid';
+  if (details.postalCode && !POSTAL_CODE.test(details.postalCode)) problems.postalCode = 'invalid';
   return problems;
 }
 

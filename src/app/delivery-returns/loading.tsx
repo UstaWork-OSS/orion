@@ -1,9 +1,6 @@
-'use client';
-
-import { useCopy } from '@/components/LangProvider';
+import { copy } from '@/lib/copy';
 
 export default function Loading() {
-  const copy = useCopy();
   return (
     <main id="main" className="container page stack" aria-busy="true">
       <p className="visually-hidden" role="status">{copy.loading}</p>

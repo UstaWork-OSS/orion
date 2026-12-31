@@ -10,7 +10,7 @@ export type ShopRules = ShippingRules & { lowStockThreshold: number };
 /** The prices and thresholds carts and orders are worked out with. */
 export async function readShopRules(on: Queryable): Promise<ShopRules> {
   const { rows } = await on.query<ShopRules>(
-    `SELECT shipping_kurus AS "shippingKurus", free_shipping_from_kurus AS "freeShippingFromKurus",
+    `SELECT shipping_cents AS "shippingCents", free_shipping_from_cents AS "freeShippingFromCents",
             vat_percent AS "vatPercent", low_stock_threshold AS "lowStockThreshold"
      FROM settings`,
   );

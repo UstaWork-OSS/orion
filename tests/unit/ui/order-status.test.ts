@@ -23,8 +23,7 @@ describe('orderSteps', () => {
 });
 
 describe('formatDay', () => {
-  it('gives the day in Türkiye', () => {
-    expect(formatDay('2026-01-05T22:30:00Z', 'en')).toBe('6 Jan 2026');
-    expect(formatDay('2026-01-05T22:30:00Z', 'tr')).toBe('6 Oca 2026');
+  it('gives the day in UTC', () => {
+    expect(formatDay('2026-01-05T22:30:00Z')).toBe('Jan 5, 2026');
   });
 });

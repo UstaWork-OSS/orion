@@ -1,6 +1,5 @@
 'use client';
 
-import { useLang } from '@/components/LangProvider';
 import { useStore } from '@/components/StoreProvider';
 import { fill } from '@/lib/copy';
 import { formatMoney, VAT_PERCENT } from '@/lib/money';
@@ -14,12 +13,11 @@ type Props = {
 
 /** A sentence with the store's own amounts in it. */
 export function StoreText({ text, fallback }: Props) {
-  const lang = useLang();
   const { store } = useStore();
   if (!store) return fallback ?? fill(text, { vat: VAT_PERCENT });
   return fill(text, {
     vat: store.vatPercent,
-    fee: formatMoney(store.shippingKurus, lang),
-    amount: formatMoney(store.freeShippingFromKurus, lang),
+    fee: formatMoney(store.shippingCents),
+    amount: formatMoney(store.freeShippingFromCents),
   });
 }

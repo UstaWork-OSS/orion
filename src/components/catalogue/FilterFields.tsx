@@ -2,16 +2,14 @@
 
 import { PriceFilter } from '@/components/catalogue/PriceFilter';
 import { storeColors, type ShopFilters } from '@/components/catalogue/shop-query';
-import { useCopy, useLang } from '@/components/LangProvider';
 import { useStore } from '@/components/StoreProvider';
-import { localize } from '@/lib/lang';
+import { copy } from '@/lib/copy';
 
 type Props = { filters: ShopFilters; onChange: (change: Partial<ShopFilters>) => void };
 
 /** Price, availability, colour and collection: beside the results or in a slide-over. */
 export function FilterFields({ filters, onChange }: Props) {
-  const lang = useLang();
-  const { shop } = useCopy();
+  const { shop } = copy;
   const { store } = useStore();
   const collections = store?.collections ?? [];
   const colors = storeColors(store);
@@ -41,7 +39,7 @@ export function FilterFields({ filters, onChange }: Props) {
                 onClick={() => onChange({ color: key === filters.color ? '' : key })}
               >
                 <i className="shop-swatch" style={{ backgroundColor: hex }} />
-                {localize(label, lang)}
+                {label}
               </button>
             ))}
           </div>
@@ -59,7 +57,7 @@ export function FilterFields({ filters, onChange }: Props) {
                 aria-pressed={slug === filters.collection}
                 onClick={() => onChange({ collection: slug === filters.collection ? '' : slug })}
               >
-                {localize(title, lang)}
+                {title}
               </button>
             ))}
           </div>

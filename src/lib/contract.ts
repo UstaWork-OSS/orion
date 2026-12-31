@@ -1,9 +1,6 @@
 // The agreed storefront API. Types only.
-// Money is always integer kuruş (1 TRY = 100). Listed prices include 20% VAT.
+// Money is always integer US cents (1 USD = 100). Listed prices include VAT.
 // Every error response has the body ApiError. Mutations must be same-origin.
-
-export type Lang = 'en' | 'tr';
-export type Localized = { en: string; tr: string };
 
 export type ApiErrorCode =
   | 'invalid_input' // 400
@@ -57,35 +54,35 @@ export type ProductImage = {
   /** Product slug the picture belongs to. */
   slug: string;
   view: ImageView;
-  alt: Localized;
+  alt: string;
 };
 
 // GET /api/store -> 200 Store
 export type Store = {
   name: string;
-  tagline: Localized;
+  tagline: string;
   /** True while the sample catalogue and details are in use. */
   isDemo: boolean;
   phone: string;
   email: string;
   address: string;
-  shippingKurus: number;
-  freeShippingFromKurus: number;
+  shippingCents: number;
+  freeShippingFromCents: number;
   vatPercent: number;
-  deliveryTerms: Localized;
-  returnTerms: Localized;
+  deliveryTerms: string;
+  returnTerms: string;
   categories: Category[];
   collections: Collection[];
   /** Every colour a product on sale comes in, for the filter. Always sent by the API. */
   colors?: ColorOption[];
 };
 
-export type Category = { slug: CategorySlug; title: Localized; productCount: number };
+export type Category = { slug: CategorySlug; title: string; productCount: number };
 
 export type Collection = {
   slug: string;
-  title: Localized;
-  description: Localized;
+  title: string;
+  description: string;
   /** Slug of the product whose room view represents the collection. */
   imageSlug: string;
   productCount: number;
@@ -95,12 +92,12 @@ export type StockStatus = 'in_stock' | 'low_stock' | 'sold_out';
 
 export type ProductCard = {
   slug: string;
-  title: Localized;
+  title: string;
   category: CategorySlug;
   /** Lowest active variant price. */
-  fromPriceKurus: number;
+  fromPriceCents: number;
   /** Former price, only when higher than the present one. */
-  compareAtKurus: number | null;
+  compareAtCents: number | null;
   hasPriceRange: boolean;
   stock: StockStatus;
   isNew: boolean;
@@ -108,16 +105,16 @@ export type ProductCard = {
   colors: ColorOption[];
 };
 
-export type ColorOption = { key: string; label: Localized; hex: string };
-export type SizeOption = { key: string; label: Localized };
+export type ColorOption = { key: string; label: string; hex: string };
+export type SizeOption = { key: string; label: string };
 
 export type Variant = {
   id: string;
   sku: string;
   colorKey: string | null;
   sizeKey: string | null;
-  priceKurus: number;
-  compareAtKurus: number | null;
+  priceCents: number;
+  compareAtCents: number | null;
   stock: StockStatus;
   /** Units available now. */
   available: number;
@@ -125,7 +122,7 @@ export type Variant = {
 
 export type ProductSort = 'featured' | 'newest' | 'price_asc' | 'price_desc';
 
-// GET /api/products?q=&category=&collection=&color=&minKurus=&maxKurus=&inStock=true&sort=&page=
+// GET /api/products?q=&category=&collection=&color=&minCents=&maxCents=&inStock=true&sort=&page=
 // -> 200 ProductList
 export type ProductQuery = {
   q?: string;
@@ -133,8 +130,8 @@ export type ProductQuery = {
   collection?: string;
   /** Key of a ColorOption. */
   color?: string;
-  minKurus?: number;
-  maxKurus?: number;
+  minCents?: number;
+  maxCents?: number;
   inStock?: boolean;
   sort?: ProductSort;
   /** From 1. */
@@ -150,10 +147,10 @@ export type ProductList = {
 
 // GET /api/products/[slug] -> 200 ProductDetail | 404
 export type ProductDetail = ProductCard & {
-  description: Localized;
-  materials: Localized;
-  care: Localized;
-  dimensions: Localized;
+  description: string;
+  materials: string;
+  care: string;
+  dimensions: string;
   images: ProductImage[];
   sizes: SizeOption[];
   variants: Variant[];
@@ -169,8 +166,8 @@ export type Cart = {
   removedDiscountCode: string | null;
   totals: Totals;
   /** 0 when shipping is free. */
-  untilFreeShippingKurus: number;
-  freeShippingFromKurus: number;
+  untilFreeShippingCents: number;
+  freeShippingFromCents: number;
   /** False when empty or a line cannot be supplied. */
   canCheckout: boolean;
 };
@@ -178,26 +175,26 @@ export type Cart = {
 export type CartLine = {
   variantId: string;
   productSlug: string;
-  title: Localized;
-  color: Localized | null;
-  size: Localized | null;
+  title: string;
+  color: string | null;
+  size: string | null;
   image: ProductImage;
-  unitPriceKurus: number;
+  unitPriceCents: number;
   quantity: number;
-  lineTotalKurus: number;
+  lineTotalCents: number;
   available: number;
   problem: 'sold_out' | 'insufficient_stock' | null;
 };
 
-export type AppliedDiscount = { code: string; amountKurus: number };
+export type AppliedDiscount = { code: string; amountCents: number };
 
 export type Totals = {
-  subtotalKurus: number;
-  discountKurus: number;
-  shippingKurus: number;
-  totalKurus: number;
-  /** VAT already contained in totalKurus. */
-  vatIncludedKurus: number;
+  subtotalCents: number;
+  discountCents: number;
+  shippingCents: number;
+  totalCents: number;
+  /** VAT already contained in totalCents. */
+  vatIncludedCents: number;
 };
 
 // POST /api/cart/items -> 200 Cart | 400 | 404 | 409
@@ -225,14 +222,16 @@ export type CreateOrderRequest = {
   /** UUID made once per checkout attempt and kept across retries. */
   idempotencyKey: string;
   /** The total the buyer saw; only compared, never used as a price. */
-  expectedTotalKurus: number;
-  lang: Lang;
+  expectedTotalCents: number;
   email: string;
   fullName: string;
+  /** 7 to 15 digits, with an optional leading + and separators. */
   phone: string;
   addressLine: string;
-  district: string;
+  /** State, province or region. */
+  region: string;
   city: string;
+  /** 3 to 10 letters, digits, spaces or hyphens. */
   postalCode: string;
   note?: string;
   paymentMethod: PaymentMethod;
@@ -251,7 +250,8 @@ export type OrderConfirmation = {
   fullName: string;
   phone: string;
   addressLine: string;
-  district: string;
+  /** State, province or region. */
+  region: string;
   city: string;
   postalCode: string;
   paymentMethod: PaymentMethod;
@@ -273,13 +273,13 @@ export type BankTransferDetails = {
 
 export type OrderLine = {
   productSlug: string;
-  title: Localized;
-  color: Localized | null;
-  size: Localized | null;
+  title: string;
+  color: string | null;
+  size: string | null;
   image: ProductImage;
-  unitPriceKurus: number;
+  unitPriceCents: number;
   quantity: number;
-  lineTotalKurus: number;
+  lineTotalCents: number;
 };
 
 // POST /api/tracking -> 200 TrackingResult | 400 | 404 | 429

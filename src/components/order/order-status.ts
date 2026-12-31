@@ -1,4 +1,4 @@
-import type { Lang, OrderStatus, TrackingResult } from '@/lib/contract';
+import type { OrderStatus, TrackingResult } from '@/lib/contract';
 
 const FLOW = ['pending', 'paid', 'packed', 'shipped', 'delivered'] as const satisfies readonly OrderStatus[];
 
@@ -25,7 +25,7 @@ export function orderSteps({ status, paymentMethod, events }: Pick<TrackingResul
   }));
 }
 
-/** A moment as a day in Türkiye, whatever the reader's own time zone. */
-export function formatDay(iso: string, lang: Lang): string {
-  return new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'medium', timeZone: 'Europe/Istanbul' }).format(new Date(iso));
+/** A moment as a day in UTC, whatever the reader's own time zone. */
+export function formatDay(iso: string): string {
+  return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
 }

@@ -1,12 +1,11 @@
 'use client';
 
-import { useCopy } from '@/components/LangProvider';
 import { useToast } from '@/components/ToastProvider';
-import { fill } from '@/lib/copy';
+import { copy, fill } from '@/lib/copy';
 
 /** Copies a value; `what` names it for the message and for screen readers. */
 export function CopyButton({ value, what }: { value: string; what: string }) {
-  const { clipboard } = useCopy();
+  const { clipboard } = copy;
   const showToast = useToast();
   async function copyValue() {
     try {

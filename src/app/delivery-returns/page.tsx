@@ -1,15 +1,12 @@
 import type { Metadata } from 'next';
-import { copyFor } from '@/lib/copy';
-import { getLang } from '@/lib/request-lang';
+import { copy } from '@/lib/copy';
 import { StoreTerms } from './_components/StoreTerms';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { terms } = copyFor(await getLang());
-  return { title: terms.title, description: terms.intro };
-}
+const { terms } = copy;
 
-export default async function DeliveryReturnsPage() {
-  const { terms } = copyFor(await getLang());
+export const metadata: Metadata = { title: terms.title, description: terms.intro };
+
+export default function DeliveryReturnsPage() {
   return (
     <main id="main" className="container page stack">
       <h1 className="section-title">{terms.title}</h1>

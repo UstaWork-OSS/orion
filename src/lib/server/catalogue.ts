@@ -3,7 +3,6 @@ import type {
   CategorySlug,
   Collection,
   ColorOption,
-  Localized,
   ProductCard,
   ProductDetail,
   ProductImage,
@@ -30,17 +29,15 @@ const PUBLIC_PRODUCTS = `
   products p
   JOIN categories c ON c.id = p.category_id
   JOIN LATERAL (
-    SELECT min(v.price_kurus) AS from_price, max(v.price_kurus) AS to_price, sum(v.stock)::integer AS units,
-           (array_agg(v.compare_at_kurus ORDER BY v.price_kurus, v.position))[1] AS compare_at
+    SELECT min(v.price_cents) AS from_price, max(v.price_cents) AS to_price, sum(v.stock)::integer AS units,
+           (array_agg(v.compare_at_cents ORDER BY v.price_cents, v.position))[1] AS compare_at
     FROM product_variants v WHERE v.product_id = p.id AND v.is_active
   ) s ON p.status = 'active' AND s.from_price IS NOT NULL`;
 
 const CARD_COLUMNS = `
-  p.slug, p.title_en, p.title_tr, c.slug AS category, p.is_new, s.from_price, s.to_price, s.units, s.compare_at,
-  (SELECT jsonb_build_object('en', i.alt_en, 'tr', i.alt_tr)
-   FROM product_images i WHERE i.product_id = p.id AND i.view = 'main') AS alt,
-  (SELECT coalesce(jsonb_agg(jsonb_build_object(
-            'key', k.key, 'label', jsonb_build_object('en', k.label_en, 'tr', k.label_tr), 'hex', k.hex)
+  p.slug, p.title, c.slug AS category, p.is_new, s.from_price, s.to_price, s.units, s.compare_at,
+  (SELECT i.alt FROM product_images i WHERE i.product_id = p.id AND i.view = 'main') AS alt,
+  (SELECT coalesce(jsonb_agg(jsonb_build_object('key', k.key, 'label', k.label, 'hex', k.hex)
             ORDER BY k.position, k.key), '[]')
    FROM product_colors k
    WHERE k.product_id = p.id AND EXISTS (
@@ -48,15 +45,14 @@ const CARD_COLUMNS = `
 
 type CardRow = {
   slug: string;
-  title_en: string;
-  title_tr: string;
+  title: string;
   category: CategorySlug;
   is_new: boolean;
   from_price: number;
   to_price: number;
   units: number;
   compare_at: number | null;
-  alt: Localized | null;
+  alt: string | null;
   colors: ColorOption[];
 };
 
@@ -66,17 +62,16 @@ function formerPrice(compareAt: number | null, price: number): number | null {
 }
 
 function toCard(row: CardRow, lowStockThreshold: number): ProductCard {
-  const title = { en: row.title_en, tr: row.title_tr };
   return {
     slug: row.slug,
-    title,
+    title: row.title,
     category: row.category,
-    fromPriceKurus: row.from_price,
-    compareAtKurus: formerPrice(row.compare_at, row.from_price),
+    fromPriceCents: row.from_price,
+    compareAtCents: formerPrice(row.compare_at, row.from_price),
     hasPriceRange: row.to_price > row.from_price,
     stock: stockStatus(row.units, lowStockThreshold),
     isNew: row.is_new,
-    image: { slug: row.slug, view: 'main', alt: row.alt ?? title },
+    image: { slug: row.slug, view: 'main', alt: row.alt ?? row.title },
     colors: row.colors,
   };
 }
@@ -85,8 +80,7 @@ async function readCollections(): Promise<Collection[]> {
   // The picture is of a product visitors can open; without one to show the
   // collection is left out.
   const { rows } = await db().query<Collection>(
-    `SELECT k.slug, jsonb_build_object('en', k.title_en, 'tr', k.title_tr) AS title,
-            jsonb_build_object('en', k.description_en, 'tr', k.description_tr) AS description,
+    `SELECT k.slug, k.title, k.description,
             (array_agg(p.slug ORDER BY (p.id = k.image_product_id) DESC NULLS LAST, cp.position, p.slug))[1]
               AS "imageSlug",
             count(*)::integer AS "productCount"
@@ -101,7 +95,7 @@ async function readCollections(): Promise<Collection[]> {
 
 async function readCategories(): Promise<Category[]> {
   const { rows } = await db().query<Category>(
-    `SELECT g.slug, jsonb_build_object('en', g.title_en, 'tr', g.title_tr) AS title,
+    `SELECT g.slug, g.title,
             (SELECT count(*)::integer FROM ${PUBLIC_PRODUCTS} WHERE p.category_id = g.id) AS "productCount"
      FROM categories g
      ORDER BY g.position, g.slug`,
@@ -112,7 +106,7 @@ async function readCategories(): Promise<Category[]> {
 async function readColors(): Promise<ColorOption[]> {
   // Products share a colour by its key; the first product's wording stands for it.
   const { rows } = await db().query<ColorOption>(
-    `SELECT DISTINCT ON (k.key) k.key, jsonb_build_object('en', k.label_en, 'tr', k.label_tr) AS label, k.hex
+    `SELECT DISTINCT ON (k.key) k.key, k.label, k.hex
      FROM product_colors k
      JOIN (${PUBLIC_PRODUCTS}) ON p.id = k.product_id
      WHERE EXISTS (
@@ -125,12 +119,10 @@ async function readColors(): Promise<ColorOption[]> {
 export async function getStore(): Promise<Store> {
   const [settings, categories, collections, colors] = await Promise.all([
     db().query<Omit<Store, 'categories' | 'collections' | 'colors'>>(
-      `SELECT store_name AS name, jsonb_build_object('en', tagline_en, 'tr', tagline_tr) AS tagline,
+      `SELECT store_name AS name, tagline,
               is_demo AS "isDemo", phone, email, address,
-              shipping_kurus AS "shippingKurus", free_shipping_from_kurus AS "freeShippingFromKurus",
-              vat_percent AS "vatPercent",
-              jsonb_build_object('en', delivery_terms_en, 'tr', delivery_terms_tr) AS "deliveryTerms",
-              jsonb_build_object('en', return_terms_en, 'tr', return_terms_tr) AS "returnTerms"
+              shipping_cents AS "shippingCents", free_shipping_from_cents AS "freeShippingFromCents",
+              vat_percent AS "vatPercent", delivery_terms AS "deliveryTerms", return_terms AS "returnTerms"
        FROM settings`,
     ),
     readCategories(),
@@ -162,8 +154,8 @@ const MATCHES = `
     AND EXISTS (
       SELECT 1 FROM product_variants v
       WHERE v.product_id = p.id AND v.is_active
-        AND ($4::integer IS NULL OR v.price_kurus >= $4)
-        AND ($5::integer IS NULL OR v.price_kurus <= $5)
+        AND ($4::integer IS NULL OR v.price_cents >= $4)
+        AND ($5::integer IS NULL OR v.price_cents <= $5)
         AND (NOT $6::boolean OR v.stock > 0)
         AND ($7::text IS NULL OR v.color_key = $7))`;
 
@@ -174,8 +166,8 @@ export async function listProducts(query: ProductQuery): Promise<ProductList> {
     searchPatterns(query.q ?? ''),
     query.category ?? null,
     query.collection ?? null,
-    query.minKurus ?? null,
-    query.maxKurus ?? null,
+    query.minCents ?? null,
+    query.maxCents ?? null,
     query.inStock ?? false,
     query.color ?? null,
   ];
@@ -197,10 +189,10 @@ export async function listProducts(query: ProductQuery): Promise<ProductList> {
 
 type DetailRow = CardRow & {
   id: string;
-  description: Localized;
-  materials: Localized;
-  care: Localized;
-  dimensions: Localized;
+  description: string;
+  materials: string;
+  care: string;
+  dimensions: string;
   images: Omit<ProductImage, 'slug'>[];
   sizes: SizeOption[];
 };
@@ -210,8 +202,8 @@ type VariantRow = {
   sku: string;
   color_key: string | null;
   size_key: string | null;
-  price_kurus: number;
-  compare_at_kurus: number | null;
+  price_cents: number;
+  compare_at_cents: number | null;
   stock: number;
 };
 
@@ -219,17 +211,11 @@ type VariantRow = {
 export async function getProduct(slug: string): Promise<ProductDetail | null> {
   if (!isSlug(slug)) return null;
   const { rows } = await db().query<DetailRow>(
-    `SELECT ${CARD_COLUMNS}, p.id,
-       jsonb_build_object('en', p.description_en, 'tr', p.description_tr) AS description,
-       jsonb_build_object('en', p.materials_en, 'tr', p.materials_tr) AS materials,
-       jsonb_build_object('en', p.care_en, 'tr', p.care_tr) AS care,
-       jsonb_build_object('en', p.dimensions_en, 'tr', p.dimensions_tr) AS dimensions,
-       (SELECT coalesce(jsonb_agg(jsonb_build_object(
-                 'view', i.view, 'alt', jsonb_build_object('en', i.alt_en, 'tr', i.alt_tr))
+    `SELECT ${CARD_COLUMNS}, p.id, p.description, p.materials, p.care, p.dimensions,
+       (SELECT coalesce(jsonb_agg(jsonb_build_object('view', i.view, 'alt', i.alt)
                  ORDER BY i.position, i.view), '[]')
         FROM product_images i WHERE i.product_id = p.id) AS images,
-       (SELECT coalesce(jsonb_agg(jsonb_build_object(
-                 'key', z.key, 'label', jsonb_build_object('en', z.label_en, 'tr', z.label_tr))
+       (SELECT coalesce(jsonb_agg(jsonb_build_object('key', z.key, 'label', z.label)
                  ORDER BY z.position, z.key), '[]')
         FROM product_sizes z
         WHERE z.product_id = p.id AND EXISTS (
@@ -243,7 +229,7 @@ export async function getProduct(slug: string): Promise<ProductDetail | null> {
   const [rules, variants, related] = await Promise.all([
     readShopRules(db()),
     db().query<VariantRow>(
-      `SELECT id, sku, color_key, size_key, price_kurus, compare_at_kurus, stock
+      `SELECT id, sku, color_key, size_key, price_cents, compare_at_cents, stock
        FROM product_variants WHERE product_id = $1 AND is_active ORDER BY position, sku`,
       [row.id],
     ),
@@ -268,8 +254,8 @@ export async function getProduct(slug: string): Promise<ProductDetail | null> {
       sku: variant.sku,
       colorKey: variant.color_key,
       sizeKey: variant.size_key,
-      priceKurus: variant.price_kurus,
-      compareAtKurus: formerPrice(variant.compare_at_kurus, variant.price_kurus),
+      priceCents: variant.price_cents,
+      compareAtCents: formerPrice(variant.compare_at_cents, variant.price_cents),
       stock: stockStatus(variant.stock, rules.lowStockThreshold),
       available: variant.stock,
     })),

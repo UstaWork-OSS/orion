@@ -2,13 +2,13 @@
 
 import { useEffect, useId, useRef, useState, type FocusEvent } from 'react';
 import { readPrice } from '@/components/catalogue/shop-query';
-import { useCopy } from '@/components/LangProvider';
+import { copy } from '@/lib/copy';
 
 type Range = { min: number | null; max: number | null };
 
 /** A price range, taken over on Enter or when the focus leaves both fields. */
 export function PriceFilter({ min, max, onChange }: Range & { onChange: (range: Range) => void }) {
-  const { shop } = useCopy();
+  const { shop } = copy;
   const id = useId();
   const minInput = useRef<HTMLInputElement>(null);
   const maxInput = useRef<HTMLInputElement>(null);
@@ -52,9 +52,9 @@ export function PriceFilter({ min, max, onChange }: Range & { onChange: (range: 
     >
       <h3 className="shop-group-title">{shop.price}</h3>
       <div className="shop-range">
-        <div className="affix"><span aria-hidden="true">₺</span><input {...shared} ref={minInput} aria-label={shop.minimum} placeholder="0" /></div>
+        <div className="affix"><span aria-hidden="true">$</span><input {...shared} ref={minInput} aria-label={shop.minimum} placeholder="0" /></div>
         <span className="muted">{shop.to}</span>
-        <div className="affix"><span aria-hidden="true">₺</span><input {...shared} ref={maxInput} aria-label={shop.maximum} placeholder="6000" /></div>
+        <div className="affix"><span aria-hidden="true">$</span><input {...shared} ref={maxInput} aria-label={shop.maximum} placeholder="500" /></div>
       </div>
       {problem ? <p className="field-error" id={id} role="alert">{shop[problem]}</p> : null}
       {/* Lets Enter send a form of two fields. */}

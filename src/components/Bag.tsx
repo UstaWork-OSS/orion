@@ -7,20 +7,18 @@ import { useCart } from '@/components/CartProvider';
 import { DiscountForm } from '@/components/DiscountForm';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
-import { useCopy, useLang } from '@/components/LangProvider';
 import { TotalsList } from '@/components/TotalsList';
 import type { ApiErrorCode, Cart } from '@/lib/contract';
-import { fill } from '@/lib/copy';
+import { copy, fill } from '@/lib/copy';
 import { formatMoney } from '@/lib/money';
 
 function FreeShipping({ cart }: { cart: Cart }) {
-  const { bag } = useCopy();
-  const lang = useLang();
-  const { freeShippingFromKurus: from, untilFreeShippingKurus: left } = cart;
+  const { bag } = copy;
+  const { freeShippingFromCents: from, untilFreeShippingCents: left } = cart;
   const reached = from > 0 ? Math.min(100, Math.max(0, ((from - left) / from) * 100)) : 100;
   return (
     <div className="field">
-      <p className="small" role="status">{left > 0 ? fill(bag.untilFree, { amount: formatMoney(left, lang) }) : bag.freeReached}</p>
+      <p className="small" role="status">{left > 0 ? fill(bag.untilFree, { amount: formatMoney(left) }) : bag.freeReached}</p>
       <div className="meter" aria-hidden="true"><span style={{ width: `${reached}%` }} /></div>
     </div>
   );
@@ -31,7 +29,7 @@ function FreeShipping({ cart }: { cart: Cart }) {
  * closes on Escape and gives the focus back to what opened it.
  */
 export function Bag() {
-  const { apiErrors, bag, error, loading } = useCopy();
+  const { apiErrors, bag, error, loading } = copy;
   const { busy, cart, closeBag, failed, isOpen, openBag, refresh, remove, setQuantity } = useCart();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);

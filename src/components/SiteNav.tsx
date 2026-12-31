@@ -2,11 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useCopy } from '@/components/LangProvider';
+import { copy } from '@/lib/copy';
 
 /** The main links: in the header on wide screens, a row of chips on phones. */
 export function SiteNav({ mobile = false }: { mobile?: boolean }) {
-  const copy = useCopy();
   const pathname = usePathname();
   const { categories, nav } = copy;
   const rooms = [

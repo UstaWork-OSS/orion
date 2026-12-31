@@ -10,17 +10,14 @@ import { CATEGORIES, MAX_SEARCH, NO_FILTERS, readFilters, shopHref, SORTS, store
 import { ShopResults } from '@/components/catalogue/ShopResults';
 import { useProductList } from '@/components/catalogue/useProductList';
 import { Icon } from '@/components/Icon';
-import { useCopy, useLang } from '@/components/LangProvider';
 import { useStore } from '@/components/StoreProvider';
 import type { CategorySlug } from '@/lib/contract';
-import { fill } from '@/lib/copy';
-import { localize } from '@/lib/lang';
+import { copy, fill } from '@/lib/copy';
 import './shop.css';
 
 /** The catalogue, all of it or one category. Its address holds every choice. */
 export function ShopView({ category }: { category: CategorySlug | null }) {
-  const lang = useLang();
-  const { categories, header, loading: loadingText, nav, shop } = useCopy();
+  const { categories, header, loading: loadingText, nav, shop } = copy;
   const { store } = useStore();
   const params = useSearchParams();
   const filters = useMemo(() => readFilters(params), [params]);
@@ -46,7 +43,7 @@ export function ShopView({ category }: { category: CategorySlug | null }) {
   const clear = () => takeOff({ ...NO_FILTERS, sort: filters.sort });
 
   const collection = store?.collections.find(({ slug }) => slug === filters.collection);
-  const collectionTitle = collection ? localize(collection.title, lang) : filters.collection;
+  const collectionTitle = collection ? collection.title : filters.collection;
   const color = storeColors(store).find(({ key }) => key === filters.color);
   const place = category === 'kitchen' ? categories.kitchenLong : category ? categories[category] : nav.shop;
   const title = filters.q ? fill(shop.results, { q: filters.q }) : category ? place : (collection ? collectionTitle : place);
@@ -67,7 +64,7 @@ export function ShopView({ category }: { category: CategorySlug | null }) {
       <header className="shop-header">
         <div>
           <h1>{title}</h1>
-          <p className="muted">{collection ? localize(collection.description, lang) : shop.intro}</p>
+          <p className="muted">{collection ? collection.description : shop.intro}</p>
         </div>
         <form
           className="shop-search"
@@ -109,7 +106,7 @@ export function ShopView({ category }: { category: CategorySlug | null }) {
               {SORTS.map((sort) => <option key={sort} value={sort}>{shop.sorts[sort]}</option>)}
             </select>
           </div>
-          <ActiveFilters filters={filters} collectionTitle={collectionTitle} colorTitle={color ? localize(color.label, lang) : filters.color} onChange={takeOff} onClear={clear} />
+          <ActiveFilters filters={filters} collectionTitle={collectionTitle} colorTitle={color ? color.label : filters.color} onChange={takeOff} onClear={clear} />
           <ShopResults category={category} filters={filters} result={result} onClear={clear} />
         </section>
       </div>

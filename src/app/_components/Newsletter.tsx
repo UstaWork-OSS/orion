@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { useCopy } from '@/components/LangProvider';
+import { copy } from '@/lib/copy';
 
 /** Checks the address and says plainly that sign-up is not open: nothing is sent. */
 export function Newsletter() {
-  const { home } = useCopy();
+  const { home } = copy;
   const [result, setResult] = useState<'emailInvalid' | 'newsClosed' | null>(null);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

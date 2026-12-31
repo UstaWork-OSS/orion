@@ -1,7 +1,7 @@
 'use client';
 
-import { useCopy } from '@/components/LangProvider';
 import type { OrderStatus } from '@/lib/contract';
+import { copy } from '@/lib/copy';
 
 const TONES: Record<OrderStatus, string> = {
   pending: 'badge-warning',
@@ -13,5 +13,5 @@ const TONES: Record<OrderStatus, string> = {
 };
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
-  return <span className={`badge ${TONES[status]}`}>{useCopy().status[status]}</span>;
+  return <span className={`badge ${TONES[status]}`}>{copy.status[status]}</span>;
 }
