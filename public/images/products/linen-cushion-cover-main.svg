@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500">
+<defs><linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1500"><stop offset="0" stop-color="#d3ccbf"/><stop offset="0.6533333333333333" stop-color="#dcd6c8"/><stop offset="0.7833333333333333" stop-color="#e8e3d6"/><stop offset="1" stop-color="#d3ccbf"/></linearGradient>
+<radialGradient id="g2" gradientUnits="userSpaceOnUse" cx="250" cy="300" r="900"><stop offset="0" stop-color="#fff" stop-opacity="0.5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<radialGradient id="g3" gradientUnits="userSpaceOnUse" cx="560" cy="700" r="1050"><stop offset="0.55" stop-color="#24170d" stop-opacity="0"/><stop offset="1" stop-color="#24170d" stop-opacity="0.2"/></radialGradient>
+<radialGradient id="sh"><stop offset="0" stop-color="#24170d"/><stop offset=".45" stop-color="#24170d" stop-opacity=".6"/><stop offset="1" stop-color="#24170d" stop-opacity="0"/></radialGradient>
+<radialGradient id="g4" gradientUnits="userSpaceOnUse" cx="-75" cy="-90" r="495"><stop offset="0" stop-color="#d6a189"/><stop offset="0.5" stop-color="#b9603f"/><stop offset="1" stop-color="#83462d"/></radialGradient>
+<pattern id="g5" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 2.25H9M0 6.75H9" stroke="#24170d" stroke-opacity="0.13" stroke-width="1.5"/><path d="M2.25 0V9M6.75 0V9" stroke="#fff" stroke-opacity="0.20" stroke-width="1.5"/></pattern></defs>
+<rect x="0" y="0" width="1200" height="1500" fill="url(#g1)"/>
+<rect x="0" y="0" width="1200" height="1500" fill="url(#g2)"/>
+<rect x="0" y="0" width="1200" height="1500" fill="url(#g3)"/>
+<ellipse cx="620" cy="1145" rx="470" ry="60" fill="url(#sh)" opacity="0.6"/>
+<g transform="translate(600 760) scale(1.32)">
+<path d="M-300 -300Q-120 -270 0 -276T300 -300Q270 -120 276 0T300 300Q120 270 0 276T-300 300Q-270 120 -276 0T-300 -300Z" fill="#24170d" opacity="0.2" transform="translate(14 18)"/>
+<path d="M-300 -300Q-120 -270 0 -276T300 -300Q270 -120 276 0T300 300Q120 270 0 276T-300 300Q-270 120 -276 0T-300 -300Z" fill="url(#g4)"/>
+<path d="M-300 -300Q-120 -270 0 -276T300 -300Q270 -120 276 0T300 300Q120 270 0 276T-300 300Q-270 120 -276 0T-300 -300Z" fill="url(#g5)"/>
+<path d="M-279 -279Q-210 -129 -135 -91" fill="none" opacity="0.16" stroke="#24170d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-270 -279Q-198 -122 -141 -82" fill="none" opacity="0.16" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-279 -279Q-210 -187 -135 -132" fill="none" opacity="0.12" stroke="#24170d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-270 -279Q-198 -178 -141 -120" fill="none" opacity="0.12" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-279 -279Q-210 -246 -135 -173" fill="none" opacity="0.1" stroke="#24170d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-270 -279Q-198 -233 -141 -158" fill="none" opacity="0.1" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M279 -279Q210 -129 135 -91" fill="none" opacity="0.16" stroke="#24170d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M270 -279Q198 -122 141 -82" fill="none" opacity="0.16" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M279 -279Q210 -187 135 -132" fill="none" opacity="0.12" stroke="#24170d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M270 -279Q198 -178 141 -120" fill="none" opacity="0.12" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M279 -279Q210 -246 135 -173" fill="none" opacity="0.1" stroke="#24170d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M270 -279Q198 -233 141 -158" fill="none" opacity="0.1" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M279 279Q210 129 135 91" fill="none" opacity="0.16" stroke="#24170d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M270 279Q198 122 141 82" fill="none" opacity="0.16" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M279 279Q210 187 135 132" fill="none" opacity="0.12" stroke="#24170d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M270 279Q198 178 141 120" fill="none" opacity="0.12" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M279 279Q210 246 135 173" fill="none" opacity="0.1" stroke="#24170d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M270 279Q198 233 141 158" fill="none" opacity="0.1" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-279 279Q-210 129 -135 91" fill="none" opacity="0.16" stroke="#24170d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-270 279Q-198 122 -141 82" fill="none" opacity="0.16" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-279 279Q-210 187 -135 132" fill="none" opacity="0.12" stroke="#24170d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-270 279Q-198 178 -141 120" fill="none" opacity="0.12" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-279 279Q-210 246 -135 173" fill="none" opacity="0.1" stroke="#24170d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-270 279Q-198 233 -141 158" fill="none" opacity="0.1" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-300 -300Q-120 -270 0 -276T300 -300Q270 -120 276 0T300 300Q120 270 0 276T-300 300Q-270 120 -276 0T-300 -300Z" fill="none" opacity="0.8" stroke="#8c4a30" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-300 -300Q-120 -270 0 -276T300 -300Q270 -120 276 0T300 300Q120 270 0 276T-300 300Q-270 120 -276 0T-300 -300Z" fill="none" opacity="0.7" stroke="#d8a58f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>
