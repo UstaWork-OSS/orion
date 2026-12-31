@@ -2,13 +2,12 @@
 
 import { useId, useState, type FormEvent } from 'react';
 import { useCart } from '@/components/CartProvider';
-import { useCopy } from '@/components/LangProvider';
 import type { ApiErrorCode } from '@/lib/contract';
-import { fill } from '@/lib/copy';
+import { copy, fill } from '@/lib/copy';
 
 /** The one discount code of a bag: enter it, or see it and take it off. */
 export function DiscountForm({ onChanged }: { onChanged?: () => void }) {
-  const { apiErrors, discount } = useCopy();
+  const { apiErrors, discount } = copy;
   const { applyCode, cart, removeCode } = useCart();
   const id = useId();
   const [problem, setProblem] = useState<ApiErrorCode | null>(null);

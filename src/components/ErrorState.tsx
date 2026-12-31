@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCopy } from '@/components/LangProvider';
+import { copy } from '@/lib/copy';
 
 type Props = {
   title?: string;
@@ -12,7 +12,7 @@ type Props = {
 
 /** What a screen shows when it could not be shown. */
 export function ErrorState({ title, body, onRetry }: Props) {
-  const { error } = useCopy();
+  const { error } = copy;
   return (
     <section className="empty-state" role="alert" aria-labelledby="error-state-title">
       <h1 id="error-state-title">{title ?? error.title}</h1>

@@ -21,8 +21,9 @@ export const PRODUCT_SORTS: readonly ProductSort[] = ['featured', 'newest', 'pri
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const EMAIL = /^[^\s@<>"(),;:\\]+@[^\s@<>"(),;:\\]+\.[^\s@<>"(),;:\\.]{2,}$/;
-const PHONE = /^\+?(?:[ ()-]*\d){10,15}$/;
-const POSTAL_CODE = /^\d{5}$/;
+const PHONE = /^\+?(?:[ ()-]*\d){7,15}$/;
+/** 3 to 10 letters, digits, spaces or hyphens, with a letter or digit at both ends. */
+const POSTAL_CODE = /^[a-z0-9][a-z0-9 -]{1,8}[a-z0-9]$/i;
 
 export function isUuid(value: string): boolean {
   return UUID.test(value);
@@ -112,13 +113,12 @@ export function parseCreateOrder(body: Record<string, unknown>): CreateOrderRequ
   const fields = new Fields(body);
   const order: CreateOrderRequest = {
     idempotencyKey: fields.text('idempotencyKey', { max: 36, pattern: UUID }).toLowerCase(),
-    expectedTotalKurus: fields.integer('expectedTotalKurus', 0, Number.MAX_SAFE_INTEGER),
-    lang: fields.oneOf('lang', ['en', 'tr'] as const),
+    expectedTotalCents: fields.integer('expectedTotalCents', 0, Number.MAX_SAFE_INTEGER),
     email: fields.text('email', { max: 254, pattern: EMAIL }).toLowerCase(),
     fullName: fields.text('fullName', { min: 2, max: 120 }),
     phone: fields.text('phone', { max: 30, pattern: PHONE }),
     addressLine: fields.text('addressLine', { min: 5, max: 300 }),
-    district: fields.text('district', { max: 80 }),
+    region: fields.text('region', { max: 80 }),
     city: fields.text('city', { max: 80 }),
     postalCode: fields.text('postalCode', { max: 10, pattern: POSTAL_CODE }),
     note: fields.text('note', { max: 500, optional: true, multiline: true }),
@@ -157,10 +157,10 @@ export function parseProductQuery(params: URLSearchParams): ProductQuery {
   if (color !== undefined && !isSlug(color)) problems.color = 'invalid';
   else query.color = color;
 
-  query.minKurus = whole('minKurus');
-  query.maxKurus = whole('maxKurus');
-  if (query.minKurus !== undefined && query.maxKurus !== undefined && query.minKurus > query.maxKurus) {
-    problems.maxKurus = 'invalid';
+  query.minCents = whole('minCents');
+  query.maxCents = whole('maxCents');
+  if (query.minCents !== undefined && query.maxCents !== undefined && query.minCents > query.maxCents) {
+    problems.maxCents = 'invalid';
   }
 
   const inStock = given('inStock');

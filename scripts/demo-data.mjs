@@ -16,34 +16,34 @@ const EMAIL = 'demo@example.com';
 // events: [status, hours after the order was placed]; the last is its status.
 const ORDERS = [
   {
-    code: 'ORN-DEMO0001', hoursAgo: 3, lang: 'tr', name: 'Deniz Örnek', payment: 'bank_transfer',
+    code: 'ORN-DEMO0001', hoursAgo: 3, name: 'Dana Sample', payment: 'bank_transfer',
     items: [['MUG-1-SAND', 2], ['CARAFE-1', 1]],
     events: [['pending', 0]],
   },
   {
-    code: 'ORN-DEMO0002', hoursAgo: 27, lang: 'en', name: 'Alex Sample', payment: 'bank_transfer',
+    code: 'ORN-DEMO0002', hoursAgo: 27, name: 'Alex Sample', payment: 'bank_transfer',
     items: [['LAMP-1', 1]],
     events: [['pending', 0], ['paid', 5]],
   },
   {
-    code: 'ORN-DEMO0003', hoursAgo: 50, lang: 'tr', name: 'Ece Örnek', payment: 'bank_transfer', discount: 'WELCOME10',
+    code: 'ORN-DEMO0003', hoursAgo: 50, name: 'Erin Example', payment: 'bank_transfer', discount: 'WELCOME10',
     items: [['CLOTH-1-NATURAL-220', 1], ['NAPKIN-1-NATURAL', 1]],
     events: [['pending', 0], ['paid', 3], ['packed', 26]],
   },
   {
-    code: 'ORN-DEMO0004', hoursAgo: 98, lang: 'tr', name: 'Mert Örnek', payment: 'cash_on_delivery',
+    code: 'ORN-DEMO0004', hoursAgo: 98, name: 'Morgan Example', payment: 'cash_on_delivery',
     items: [['THROW-1-NATURAL', 1], ['CANDLE-1-180', 2]],
     events: [['pending', 0], ['packed', 20], ['shipped', 44]],
-    carrier: 'Örnek Kargo', tracking: 'DEMO-TR-100004',
+    carrier: 'Example Carrier', tracking: 'DEMO-100004',
   },
   {
-    code: 'ORN-DEMO0005', hoursAgo: 220, lang: 'en', name: 'Robin Sample', payment: 'bank_transfer',
+    code: 'ORN-DEMO0005', hoursAgo: 220, name: 'Robin Sample', payment: 'bank_transfer',
     items: [['MIRROR-1-BRASS-60', 1], ['VASE-1-WHITE-S', 1]],
     events: [['pending', 0], ['paid', 4], ['packed', 25], ['shipped', 48], ['delivered', 99]],
-    carrier: 'Örnek Kargo', tracking: 'DEMO-TR-100005',
+    carrier: 'Example Carrier', tracking: 'DEMO-100005',
   },
   {
-    code: 'ORN-DEMO0006', hoursAgo: 145, lang: 'tr', name: 'Selin Örnek', payment: 'bank_transfer',
+    code: 'ORN-DEMO0006', hoursAgo: 145, name: 'Sam Example', payment: 'bank_transfer',
     items: [['TOWEL-1-WHITE-HAND', 2]],
     events: [['pending', 0], ['cancelled', 72]],
   },
@@ -52,10 +52,9 @@ const ORDERS = [
 /** An order's items as the catalogue has them now; null when one is gone. */
 async function readItems(client, wanted) {
   const { rows } = await client.query(
-    `SELECT v.id AS variant_id, w.position::integer AS position, p.slug AS product_slug, v.sku, p.title_en, p.title_tr,
-            k.label_en AS color_en, k.label_tr AS color_tr, z.label_en AS size_en, z.label_tr AS size_tr,
-            coalesce(m.alt_en, p.title_en) AS image_alt_en, coalesce(m.alt_tr, p.title_tr) AS image_alt_tr,
-            v.price_kurus AS unit_price_kurus, w.quantity
+    `SELECT v.id AS variant_id, w.position::integer AS position, p.slug AS product_slug, v.sku, p.title,
+            k.label AS color, z.label AS size, coalesce(m.alt, p.title) AS image_alt,
+            v.price_cents AS unit_price_cents, w.quantity
      FROM unnest($1::text[], $2::integer[]) WITH ORDINALITY AS w (sku, quantity, position)
      JOIN product_variants v ON v.sku = w.sku
      JOIN products p ON p.id = v.product_id
@@ -76,24 +75,24 @@ async function addOrder(client, order, settings) {
     [order.discount ?? null],
   );
   const discount = discounts[0];
-  const subtotal = items.reduce((sum, item) => sum + item.unit_price_kurus * item.quantity, 0);
+  const subtotal = items.reduce((sum, item) => sum + item.unit_price_cents * item.quantity, 0);
   const off = discount ? Math.round((subtotal * discount.percent) / 100) : 0;
-  const shipping = subtotal - off >= settings.free_shipping_from_kurus ? 0 : settings.shipping_kurus;
+  const shipping = subtotal - off >= settings.free_shipping_from_cents ? 0 : settings.shipping_cents;
   const total = subtotal - off + shipping;
   const vat = Math.round((total * settings.vat_percent) / (100 + settings.vat_percent));
   const [status, lastHours] = order.events[order.events.length - 1];
 
   const { rows } = await client.query(
     `INSERT INTO orders (
-       code, idempotency_key, status, lang, email, full_name, phone, address_line, district, city, postal_code,
-       payment_method, discount_id, discount_code, subtotal_kurus, discount_kurus, shipping_kurus, total_kurus,
-       vat_included_kurus, carrier, tracking_number, created_at, updated_at)
-     VALUES ($1, gen_random_uuid(), $2, $3, $4, $5, '+90 500 000 00 00', 'Örnek Sok. No: 1', 'Kadıköy', 'İstanbul',
-       '34000', $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
-       now() - make_interval(hours => $16), now() - make_interval(hours => $17))
+       code, idempotency_key, status, email, full_name, phone, address_line, region, city, postal_code,
+       payment_method, discount_id, discount_code, subtotal_cents, discount_cents, shipping_cents, total_cents,
+       vat_included_cents, carrier, tracking_number, created_at, updated_at)
+     VALUES ($1, gen_random_uuid(), $2, $3, $4, '+1 202-555-0100', '100 Example Street', 'Illinois', 'Springfield',
+       '62701', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+       now() - make_interval(hours => $15), now() - make_interval(hours => $16))
      ON CONFLICT DO NOTHING RETURNING id, created_at`,
     [
-      order.code, status, order.lang, EMAIL, order.name, order.payment, discount?.id ?? null, discount?.code ?? null,
+      order.code, status, EMAIL, order.name, order.payment, discount?.id ?? null, discount?.code ?? null,
       subtotal, off, shipping, total, vat, order.carrier ?? null, order.tracking ?? null,
       order.hoursAgo, order.hoursAgo - lastHours,
     ],
@@ -102,10 +101,10 @@ async function addOrder(client, order, settings) {
 
   await client.query(
     `INSERT INTO order_items (
-       order_id, variant_id, position, product_slug, sku, title_en, title_tr, color_en, color_tr, size_en, size_tr,
-       image_alt_en, image_alt_tr, unit_price_kurus, quantity, line_total_kurus)
-     SELECT $1, variant_id, position, product_slug, sku, title_en, title_tr, color_en, color_tr, size_en, size_tr,
-       image_alt_en, image_alt_tr, unit_price_kurus, quantity, unit_price_kurus::bigint * quantity
+       order_id, variant_id, position, product_slug, sku, title, color, size,
+       image_alt, unit_price_cents, quantity, line_total_cents)
+     SELECT $1, variant_id, position, product_slug, sku, title, color, size,
+       image_alt, unit_price_cents, quantity, unit_price_cents::bigint * quantity
      FROM jsonb_populate_recordset(NULL::order_items, $2::jsonb)`,
     [rows[0].id, JSON.stringify(items)],
   );
@@ -123,7 +122,7 @@ async function addOrder(client, order, settings) {
 // accounts: the demo accounts by role ({} without sign-in).
 export async function demoData(client, accounts) {
   void accounts;
-  const { rows } = await client.query('SELECT shipping_kurus, free_shipping_from_kurus, vat_percent FROM settings');
+  const { rows } = await client.query('SELECT shipping_cents, free_shipping_from_cents, vat_percent FROM settings');
   if (!rows[0]) return;
   for (const order of ORDERS) await addOrder(client, order, rows[0]);
 }

@@ -1,18 +1,13 @@
-import type { Lang } from '@/lib/contract';
-
 /** The VAT inside every listed price, shown where no store data is at hand. */
 export const VAT_PERCENT = 20;
 
-const LOCALES: Record<Lang, string> = { en: 'en-US', tr: 'tr-TR' };
-
-/** Integer kuruş as lira: ₺1,250 in English, ₺1.250 in Turkish. */
-export function formatMoney(kurus: number, lang: Lang): string {
-  const digits = kurus % 100 === 0 ? 0 : 2;
-  return new Intl.NumberFormat(LOCALES[lang], {
+/** Integer US cents as dollars: $48 for whole dollars, $48.50 otherwise. */
+export function formatMoney(cents: number): string {
+  const digits = cents % 100 === 0 ? 0 : 2;
+  return new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency: 'TRY',
-    currencyDisplay: 'narrowSymbol',
+    currency: 'USD',
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  }).format(kurus / 100);
+  }).format(cents / 100);
 }

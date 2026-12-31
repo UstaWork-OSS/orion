@@ -1,12 +1,12 @@
 'use client';
 
-import { useCopy } from '@/components/LangProvider';
 import { useStore } from '@/components/StoreProvider';
 import { StoreText } from '@/components/StoreText';
+import { copy } from '@/lib/copy';
 
 /** The line above the header: VAT always, the demo notice while it applies. */
 export function DemoBanner() {
-  const { header } = useCopy();
+  const { header } = copy;
   const { store } = useStore();
   return (
     <aside className="demo-banner">

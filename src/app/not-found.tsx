@@ -1,9 +1,8 @@
 import Link from 'next/link';
-import { copyFor } from '@/lib/copy';
-import { getLang } from '@/lib/request-lang';
+import { copy } from '@/lib/copy';
 
-export default async function NotFound() {
-  const { notFound } = copyFor(await getLang());
+export default function NotFound() {
+  const { notFound } = copy;
   return (
     <main id="main" className="container page">
       <section className="empty-state" aria-labelledby="not-found-title">

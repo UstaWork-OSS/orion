@@ -64,13 +64,13 @@ describe('answers', () => {
 
 describe('validation', () => {
   const order = {
-    idempotencyKey: randomUUID(), expectedTotalKurus: 50990, lang: 'tr', email: ' Ada@Example.com ', fullName: 'Ada Örnek',
-    phone: '+90 500 000 00 00', addressLine: 'Örnek Sok. No: 1', district: 'Kadıköy', city: 'İstanbul',
-    postalCode: '34000', paymentMethod: 'bank_transfer',
+    idempotencyKey: randomUUID(), expectedTotalCents: 5099, email: ' Ada@Example.com ', fullName: 'Ada Example',
+    phone: '+1 202-555-0100', addressLine: '100 Example Street', region: 'Illinois', city: 'Springfield',
+    postalCode: '62701', paymentMethod: 'bank_transfer',
   };
 
   it('keeps only the known fields of an order', () => {
-    const parsed = parseCreateOrder({ ...order, status: 'paid', totalKurus: 1 });
+    const parsed = parseCreateOrder({ ...order, status: 'paid', totalCents: 1, lang: 'en' });
     expect(parsed).toEqual({ ...order, email: 'ada@example.com', note: '' });
   });
 
@@ -81,6 +81,31 @@ describe('validation', () => {
     expect(refused.detail.fields).toEqual({
       email: 'invalid', city: 'required', fullName: 'too_long', paymentMethod: 'invalid', phone: 'invalid',
     });
+  });
+
+  it('requires a region of at most 80 characters', () => {
+    const problem = (region: unknown) => failure(() => parseCreateOrder({ ...order, region })).detail.fields;
+    expect(problem(undefined)).toEqual({ region: 'required' });
+    expect(problem(' ')).toEqual({ region: 'required' });
+    expect(problem('x'.repeat(81))).toEqual({ region: 'too_long' });
+  });
+
+  it('takes postal codes from any country', () => {
+    for (const postalCode of ['101', '62701', '62701-1234', 'SW1A 1AA', 'K1A 0B1', '1012 AB', '100-0001']) {
+      expect(parseCreateOrder({ ...order, postalCode }).postalCode).toBe(postalCode);
+    }
+    for (const postalCode of ['12', '-1234', '1234-', '12_34', '12345678901', '']) {
+      expect(failure(() => parseCreateOrder({ ...order, postalCode })).detail.fields).toHaveProperty('postalCode');
+    }
+  });
+
+  it('takes phone numbers of 7 to 15 digits', () => {
+    for (const phone of ['5550100', '(202) 555-0100', '+44 20 7946 0000', '+123456789012345']) {
+      expect(parseCreateOrder({ ...order, phone }).phone).toBe(phone);
+    }
+    for (const phone of ['555010', '+1234567890123456', '555-CALL-NOW', '1+5550100']) {
+      expect(failure(() => parseCreateOrder({ ...order, phone })).detail.fields).toEqual({ phone: 'invalid' });
+    }
   });
 
   it('takes whole quantities from 1 to 20', () => {
@@ -98,16 +123,18 @@ describe('validation', () => {
   });
 
   it('accepts only listed filters and sorts', () => {
-    const parsed = parseProductQuery(new URLSearchParams('q=mug&category=kitchen&color=sand&minKurus=100&inStock=true&sort=price_asc&page=2'));
+    const parsed = parseProductQuery(new URLSearchParams('q=mug&category=kitchen&color=sand&minCents=100&inStock=true&sort=price_asc&page=2'));
     expect(parsed).toMatchObject({
-      q: 'mug', category: 'kitchen', color: 'sand', minKurus: 100, inStock: true, sort: 'price_asc', page: 2,
+      q: 'mug', category: 'kitchen', color: 'sand', minCents: 100, inStock: true, sort: 'price_asc', page: 2,
     });
     const refused = failure(() =>
-      parseProductQuery(new URLSearchParams('category=x&minKurus=-1&sort=price;drop&page=0&collection=../a&color=Sand;')),
+      parseProductQuery(new URLSearchParams('category=x&minCents=-1&sort=price;drop&page=0&collection=../a&color=Sand;')),
     );
     expect(Object.keys(refused.detail.fields ?? {}).sort()).toEqual([
-      'category', 'collection', 'color', 'minKurus', 'page', 'sort',
+      'category', 'collection', 'color', 'minCents', 'page', 'sort',
     ]);
+    const crossed = failure(() => parseProductQuery(new URLSearchParams('minCents=5000&maxCents=2500')));
+    expect(crossed.detail.fields).toEqual({ maxCents: 'invalid' });
   });
 });
 
@@ -130,9 +157,10 @@ describe('the visitor address', () => {
 });
 
 describe('search', () => {
-  it('ignores capitals and Turkish letters and escapes wildcards', () => {
-    expect(foldSearch('IŞIK Işık ışık')).toBe('isik isik isik');
-    expect(searchPatterns(' Yün  100%_ ')).toEqual(['%yun%', '%100\\%\\_%']);
+  it('ignores capitals and escapes wildcards', () => {
+    expect(foldSearch('Linen LINEN linen')).toBe('linen linen linen');
+    expect(searchPatterns(' Wool  100%_ ')).toEqual(['%wool%', '%100\\%\\_%']);
+    expect(searchPatterns('a\\b')).toEqual(['%a\\\\b%']);
     expect(searchPatterns('  ')).toEqual([]);
   });
 });

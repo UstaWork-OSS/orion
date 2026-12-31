@@ -6,23 +6,21 @@ import { ProductBuy } from '@/components/catalogue/ProductBuy';
 import { ProductGallery } from '@/components/catalogue/ProductGallery';
 import { useLiveProduct } from '@/components/catalogue/useLiveProduct';
 import { ErrorState } from '@/components/ErrorState';
-import { useCopy, useLang } from '@/components/LangProvider';
 import { PhotoNote } from '@/components/PhotoNote';
 import { ProductCard } from '@/components/ProductCard';
 import type { ProductDetail } from '@/lib/contract';
-import { localize } from '@/lib/lang';
+import { copy } from '@/lib/copy';
 import './product.css';
 
 /** One product with its live stock. Give it the slug as key. */
 export function ProductView({ slug, initial }: { slug: string; initial: ProductDetail | null }) {
-  const lang = useLang();
-  const { categories, loading, nav, productPage: copy, shop } = useCopy();
+  const { categories, loading, nav, productPage: words, shop } = copy;
   const { product, problem, refresh } = useLiveProduct(slug, initial);
   if (problem === 'missing') notFound();
   if (!product) {
     return (
       <main id="main" className="container product-page" aria-busy={problem === null}>
-        {problem ? <ErrorState body={copy.failed} onRetry={() => void refresh()} /> : (
+        {problem ? <ErrorState body={words.failed} onRetry={() => void refresh()} /> : (
           <>
             <p className="visually-hidden" role="status">{loading}</p>
             <div className="product-layout">
@@ -48,7 +46,7 @@ export function ProductView({ slug, initial }: { slug: string; initial: ProductD
         <span aria-hidden="true">/</span>
         <Link href={`/shop/${category}`}>{category === 'kitchen' ? categories.kitchenLong : categories[category]}</Link>
         <span aria-hidden="true">/</span>
-        <span aria-current="page">{localize(product.title, lang)}</span>
+        <span aria-current="page">{product.title}</span>
       </nav>
       <div className="product-layout">
         <ProductGallery product={product} />
@@ -56,7 +54,7 @@ export function ProductView({ slug, initial }: { slug: string; initial: ProductD
       </div>
       {related.length > 0 ? (
         <section className="stack" aria-labelledby="product-related-title">
-          <h2 className="section-title" id="product-related-title">{copy.related}</h2>
+          <h2 className="section-title" id="product-related-title">{words.related}</h2>
           <div className="grid-4">
             {related.slice(0, 4).map((item) => <ProductCard key={item.slug} product={item} />)}
           </div>

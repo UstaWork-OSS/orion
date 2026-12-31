@@ -1,12 +1,12 @@
 'use client';
 
 import { Field } from '@/components/Field';
-import { useCopy } from '@/components/LangProvider';
 import type { DetailName, FieldProblems } from '@/components/order/checkout-form';
+import { copy } from '@/lib/copy';
 
 /** Who the order is for and where it goes. */
 export function AddressFields({ problems }: { problems: FieldProblems }) {
-  const { checkout, fieldErrors } = useCopy();
+  const { checkout, fieldErrors } = copy;
   const invalid: Partial<Record<DetailName, string>> = {
     email: checkout.emailInvalid,
     phone: checkout.phoneInvalid,
@@ -35,9 +35,9 @@ export function AddressFields({ problems }: { problems: FieldProblems }) {
           <Field {...field('fullName')} autoComplete="name" />
           <Field {...field('addressLine')} autoComplete="street-address" placeholder={checkout.addressLineHint} />
           <div className="checkout-3">
-            <Field {...field('district')} autoComplete="address-level2" />
-            <Field {...field('city')} autoComplete="address-level1" />
-            <Field {...field('postalCode')} autoComplete="postal-code" inputMode="numeric" placeholder={checkout.postalCodeHint} />
+            <Field {...field('city')} autoComplete="address-level2" />
+            <Field {...field('region')} autoComplete="address-level1" />
+            <Field {...field('postalCode')} autoComplete="postal-code" placeholder={checkout.postalCodeHint} />
           </div>
         </div>
       </section>

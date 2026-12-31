@@ -4,7 +4,7 @@ export const CATEGORIES: CategorySlug[] = ['kitchen', 'textiles', 'lighting', 'd
 export const SORTS: ProductSort[] = ['featured', 'newest', 'price_asc', 'price_desc'];
 export const MAX_SEARCH = 80;
 
-/** What the shop's address asks for. Prices are whole lira. */
+/** What the shop's address asks for. Prices are whole dollars. */
 export type ShopFilters = {
   q: string;
   collection: string;
@@ -37,9 +37,9 @@ export function storeColors(store: Store | null): ColorOption[] {
   return store?.colors ?? [];
 }
 
-/** Whole lira from what a person typed ("1.250" and "1,250" too), else null. */
+/** Whole dollars from what a person typed ("1250" or "1,250"), else null. */
 export function readPrice(text: string): number | null {
-  const digits = text.trim().replace(/[.,\s](?=\d{3}(?!\d))/g, '');
+  const digits = text.trim().replace(/[,\s](?=\d{3}(?!\d))/g, '');
   return /^\d{1,6}$/.test(digits) ? Number(digits) : null;
 }
 
@@ -85,8 +85,8 @@ export function toProductQuery(category: CategorySlug | null, filters: ShopFilte
     category: category ?? undefined,
     collection: filters.collection || undefined,
     color: filters.color || undefined,
-    minKurus: filters.min === null ? undefined : filters.min * 100,
-    maxKurus: filters.max === null ? undefined : filters.max * 100,
+    minCents: filters.min === null ? undefined : filters.min * 100,
+    maxCents: filters.max === null ? undefined : filters.max * 100,
     inStock: filters.inStock || undefined,
     sort: filters.sort,
     page: filters.page,

@@ -1,10 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { copyFor, fill } from '../../src/lib/copy';
+import { copy as en, fill } from '../../src/lib/copy';
 import { SAMPLE_CODE, useSampleApi } from './fixtures/sample-api';
-
-const en = copyFor('en');
-const tr = copyFor('tr');
 
 async function openBag(page: Page) {
   const opener = page.getByRole('banner').getByRole('button', { name: en.bag.open });
@@ -39,12 +36,11 @@ test('every room and best seller shows its picture', async ({ page }) => {
   }
 });
 
-test('the language changes in place and is kept', async ({ page }) => {
-  await page.getByRole('button', { name: 'TR' }).click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
-  await expect(page).toHaveTitle(tr.product.title);
-  await page.reload();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(tr.home.titleStart);
+test('the store is in English and offers no language switch', async ({ page }) => {
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page).toHaveTitle(en.product.title);
+  await expect(page.getByRole('group', { name: /language/i })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^(EN|TR)$/ })).toHaveCount(0);
 });
 
 test('the bag settles stock problems and then allows checkout', async ({ page }) => {
@@ -66,7 +62,7 @@ test('the bag takes one code and shows the totals it was given', async ({ page }
   await bag.getByLabel(en.discount.label).fill(SAMPLE_CODE);
   await bag.getByRole('button', { name: en.discount.apply }).click();
   await expect(bag.getByText(fill(en.totals.discountCode, { code: SAMPLE_CODE }))).toBeVisible();
-  await expect(bag.getByText('₺11,970')).toBeVisible();
+  await expect(bag.getByText('$718.20')).toBeVisible();
   await expect(bag.getByLabel(en.discount.label)).toHaveCount(0);
 });
 

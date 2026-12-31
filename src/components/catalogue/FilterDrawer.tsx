@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
-import { useCopy } from '@/components/LangProvider';
+import { copy } from '@/lib/copy';
 
 type Props = { open: boolean; onClose: () => void; done: string; children: ReactNode };
 
 /** The filters on a small screen, in a modal slide-over. */
 export function FilterDrawer({ open, onClose, done, children }: Props) {
-  const { shop } = useCopy();
+  const { shop } = copy;
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {

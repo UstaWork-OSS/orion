@@ -3,9 +3,8 @@ import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
 import { StoreText } from '@/components/StoreText';
 import type { CategorySlug, DemoProductSlug } from '@/lib/contract';
-import { copyFor } from '@/lib/copy';
+import { copy } from '@/lib/copy';
 import { HOME_PHOTO, productPhoto } from '@/lib/images';
-import { getLang } from '@/lib/request-lang';
 import { BestSellers } from './_components/BestSellers';
 import { CollectionLinks } from './_components/CollectionLinks';
 import { Newsletter } from './_components/Newsletter';
@@ -18,8 +17,7 @@ const ROOMS: { room: CategorySlug; slug: DemoProductSlug }[] = [
   { room: 'decor', slug: 'ceramic-vase' },
 ];
 
-export default async function HomePage() {
-  const copy = copyFor(await getLang());
+export default function HomePage() {
   const { categories, home, photo } = copy;
   const features = [
     { icon: 'truck', title: home.delivery, body: home.shipBody, fallback: home.shipFallback },

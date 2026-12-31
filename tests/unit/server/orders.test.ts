@@ -4,26 +4,26 @@ import { evaluateCart, type CartDiscount, type CartItem } from '@/lib/server/car
 import { assertOrderable, newOrderCode } from '@/lib/server/orders';
 import { ORDER_CODE, readReceipt, signReceipt } from '@/lib/server/receipt';
 
-const rules = { shippingKurus: 8990, freeShippingFromKurus: 150000, vatPercent: 20, lowStockThreshold: 5 };
+const rules = { shippingCents: 899, freeShippingFromCents: 15000, vatPercent: 20, lowStockThreshold: 5 };
 const now = new Date('2026-01-15T12:00:00Z');
 
 function item(change: Partial<CartItem> = {}): CartItem {
   return {
-    variantId: 'v1', sku: 'MUG', productSlug: 'speckled-mug', title: { en: 'Mug', tr: 'Kupa' }, color: null, size: null,
-    imageAlt: null, unitPriceKurus: 42000, quantity: 2, available: 10, ...change,
+    variantId: 'v1', sku: 'MUG', productSlug: 'speckled-mug', title: 'Mug', color: null, size: null,
+    imageAlt: null, unitPriceCents: 4200, quantity: 2, available: 10, ...change,
   };
 }
 
 const expired: CartDiscount = {
-  id: 'd1', code: 'SPRING25', kind: 'percent', percent: 25, amountKurus: null, minSubtotalKurus: 0, startsAt: null,
+  id: 'd1', code: 'SPRING25', kind: 'percent', percent: 25, amountCents: null, minSubtotalCents: 0, startsAt: null,
   expiresAt: new Date('2025-06-01'), usageLimit: null, usedCount: 0, isActive: true,
 };
 
 describe('a cart', () => {
   it('is worked out from present prices and codes', () => {
     const cart = evaluateCart([item()], { ...expired, expiresAt: null }, rules, now);
-    expect(cart.totals.totalKurus).toBe(84000 - 21000 + 8990);
-    expect(cart.discount).toEqual({ code: 'SPRING25', amountKurus: 21000 });
+    expect(cart.totals.totalCents).toBe(8400 - 2100 + 899);
+    expect(cart.discount).toEqual({ code: 'SPRING25', amountCents: 2100 });
     expect(cart.itemCount).toBe(2);
     expect(cart.canCheckout).toBe(true);
   });
@@ -32,7 +32,7 @@ describe('a cart', () => {
     const cart = evaluateCart([item()], expired, rules, now);
     expect(cart.discount).toBeNull();
     expect(cart.removedDiscountCode).toBe('SPRING25');
-    expect(cart.totals.discountKurus).toBe(0);
+    expect(cart.totals.discountCents).toBe(0);
   });
 
   it('cannot be ordered while a line cannot be supplied', () => {
@@ -40,18 +40,18 @@ describe('a cart', () => {
     const soldOut = evaluateCart([item({ available: 0 })], null, rules, now);
     expect(soldOut.lines[0].problem).toBe('sold_out');
     expect(soldOut.canCheckout).toBe(false);
-    expect(() => assertOrderable({ cart: soldOut }, soldOut.totals.totalKurus)).toThrow('out_of_stock');
+    expect(() => assertOrderable({ cart: soldOut }, soldOut.totals.totalCents)).toThrow('out_of_stock');
   });
 
   it('is only ordered at the total the buyer saw', () => {
     const cart = evaluateCart([item()], null, rules, now);
-    expect(() => assertOrderable({ cart }, cart.totals.totalKurus)).not.toThrow();
+    expect(() => assertOrderable({ cart }, cart.totals.totalCents)).not.toThrow();
     expect(() => assertOrderable({ cart }, 1)).toThrow('cart_changed');
     expect(() => assertOrderable({ cart: evaluateCart([], null, rules, now) }, 0)).toThrow('cart_empty');
   });
 
   it('is never ordered for nothing', () => {
-    const free = { ...rules, shippingKurus: 0 };
+    const free = { ...rules, shippingCents: 0 };
     const cart = evaluateCart([item()], { ...expired, expiresAt: null, percent: 100 }, free, now);
     expect(cart.canCheckout).toBe(false);
     expect(() => assertOrderable({ cart }, 0)).toThrow('discount_invalid');

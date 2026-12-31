@@ -2,40 +2,39 @@ import type { Page } from '@playwright/test';
 import type { ApiError, Cart, CreateOrderRequest, OrderConfirmation, OrderLine, Totals, TrackingRequest, TrackingResult } from '../../../src/lib/contract';
 import { useSampleApi as answerWithSamples } from './sample-api';
 
-const same = (text: string) => ({ en: text, tr: text });
-const SHIPPING = 9900;
+const SHIPPING = 900;
 
 export const ORDER_CODE = 'ORN-24790';
 export const BUYER_EMAIL = 'ada@example.com';
 
-function toTotals(priceKurus: number): Totals {
-  const totalKurus = priceKurus + SHIPPING;
-  return { subtotalKurus: priceKurus, discountKurus: 0, shippingKurus: SHIPPING, totalKurus, vatIncludedKurus: Math.round(totalKurus / 6) };
+function toTotals(priceCents: number): Totals {
+  const totalCents = priceCents + SHIPPING;
+  return { subtotalCents: priceCents, discountCents: 0, shippingCents: SHIPPING, totalCents, vatIncludedCents: Math.round(totalCents / 6) };
 }
 
-function toLine(priceKurus: number): OrderLine {
+function toLine(priceCents: number): OrderLine {
   return {
     productSlug: 'speckled-mug',
-    title: same('Speckled mug'),
-    color: same('Sand'),
+    title: 'Speckled mug',
+    color: 'Sand',
     size: null,
-    image: { slug: 'speckled-mug', view: 'main', alt: same('Speckled mug') },
-    unitPriceKurus: priceKurus,
+    image: { slug: 'speckled-mug', view: 'main', alt: 'Speckled mug' },
+    unitPriceCents: priceCents,
     quantity: 1,
-    lineTotalKurus: priceKurus,
+    lineTotalCents: priceCents,
   };
 }
 
 /** A bag with one mug. */
-export function mugCart(priceKurus: number): Cart {
+export function mugCart(priceCents: number): Cart {
   return {
-    lines: [{ ...toLine(priceKurus), variantId: 'mug', available: 5, problem: null }],
+    lines: [{ ...toLine(priceCents), variantId: 'mug', available: 5, problem: null }],
     itemCount: 1,
     discount: null,
     removedDiscountCode: null,
-    totals: toTotals(priceKurus),
-    untilFreeShippingKurus: 1000000 - priceKurus,
-    freeShippingFromKurus: 1000000,
+    totals: toTotals(priceCents),
+    untilFreeShippingCents: 15000 - priceCents,
+    freeShippingFromCents: 15000,
     canCheckout: true,
   };
 }
@@ -44,15 +43,15 @@ const EMPTY: Cart = {
   ...mugCart(0),
   lines: [],
   itemCount: 0,
-  totals: { subtotalKurus: 0, discountKurus: 0, shippingKurus: 0, totalKurus: 0, vatIncludedKurus: 0 },
+  totals: { subtotalCents: 0, discountCents: 0, shippingCents: 0, totalCents: 0, vatIncludedCents: 0 },
   canCheckout: false,
 };
 
 const CREATED = '2026-01-05T09:00:00Z';
 
-function toConfirmation(sent: CreateOrderRequest, priceKurus: number): OrderConfirmation {
-  const { email, fullName, phone, addressLine, district, city, postalCode, paymentMethod } = sent;
-  const bank = { bankName: 'Sample Bank', accountHolder: 'UstaWork Orion', iban: 'TR00 0000 0000 0000 0000 0000 00', reference: ORDER_CODE, isExample: true };
+function toConfirmation(sent: CreateOrderRequest, priceCents: number): OrderConfirmation {
+  const { email, fullName, phone, addressLine, city, region, postalCode, paymentMethod } = sent;
+  const bank = { bankName: 'Sample Bank', accountHolder: 'UstaWork Orion', iban: 'XX00 0000 0000 0000 0000 00', reference: ORDER_CODE, isExample: true };
   return {
     code: ORDER_CODE,
     status: 'pending',
@@ -61,14 +60,14 @@ function toConfirmation(sent: CreateOrderRequest, priceKurus: number): OrderConf
     fullName,
     phone,
     addressLine,
-    district,
     city,
+    region,
     postalCode,
     paymentMethod,
     bankTransfer: paymentMethod === 'bank_transfer' ? bank : null,
-    lines: [toLine(priceKurus)],
+    lines: [toLine(priceCents)],
     discountCode: null,
-    totals: toTotals(priceKurus),
+    totals: toTotals(priceCents),
   };
 }
 
@@ -87,8 +86,8 @@ export function trackedOrder(status: 'shipped' | 'cancelled'): TrackingResult {
       { status: 'paid', at: '2026-01-06T09:00:00Z' },
       { status, at: '2026-01-07T09:00:00Z' },
     ],
-    lines: [toLine(40000)],
-    totals: toTotals(40000),
+    lines: [toLine(2400)],
+    totals: toTotals(2400),
   };
 }
 
@@ -106,7 +105,7 @@ type Options = {
 export async function useSampleOrders(page: Page, { refusals = [], tracked = trackedOrder('shipped') }: Options = {}): Promise<CreateOrderRequest[]> {
   const sent: CreateOrderRequest[] = [];
   const refused: ApiError = { error: { code: 'not_found' } };
-  let price = 40000;
+  let price = 2400;
   let cart = mugCart(price);
   let placed: OrderConfirmation | null = null;
   await answerWithSamples(page);
@@ -117,7 +116,7 @@ export async function useSampleOrders(page: Page, { refusals = [], tracked = tra
     sent.push(order);
     if (refusal) {
       cart = refusal.body.error.cart ?? cart;
-      price = cart.totals.subtotalKurus;
+      price = cart.totals.subtotalCents;
       return route.fulfill({ status: refusal.status, json: refusal.body });
     }
     placed = toConfirmation(order, price);

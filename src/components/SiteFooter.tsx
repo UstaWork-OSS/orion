@@ -2,9 +2,9 @@ import Link from 'next/link';
 import { Brand } from '@/components/Brand';
 import { StoreContact } from '@/components/StoreContact';
 import { StoreText } from '@/components/StoreText';
-import type { Copy } from '@/lib/copy';
+import { copy } from '@/lib/copy';
 
-export function SiteFooter({ copy }: { copy: Copy }) {
+export function SiteFooter() {
   const { categories, footer, nav } = copy;
   return (
     <footer className="site-footer">

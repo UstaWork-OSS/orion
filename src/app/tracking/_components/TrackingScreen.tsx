@@ -3,9 +3,9 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Field } from '@/components/Field';
 import { Icon } from '@/components/Icon';
-import { useCopy } from '@/components/LangProvider';
 import { isEmail, readText, type FieldProblems } from '@/components/order/checkout-form';
 import type { ApiErrorCode, TrackingResult } from '@/lib/contract';
+import { copy } from '@/lib/copy';
 import { storefront, toFailure } from '@/lib/storefront-client';
 import { TrackedOrder } from './TrackedOrder';
 
@@ -16,7 +16,7 @@ function focusFirst(form: HTMLFormElement, problems: FieldProblems) {
 }
 
 export function TrackingScreen({ initialCode }: { initialCode: string }) {
-  const { apiErrors, checkout, fieldErrors, tracking } = useCopy();
+  const { apiErrors, checkout, fieldErrors, tracking } = copy;
   const inFlight = useRef(false);
   const [sending, setSending] = useState(false);
   const [fields, setFields] = useState<FieldProblems>({});

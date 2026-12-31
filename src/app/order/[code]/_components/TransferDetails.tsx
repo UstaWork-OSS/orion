@@ -1,15 +1,13 @@
 'use client';
 
-import { useCopy, useLang } from '@/components/LangProvider';
 import { CopyButton } from '@/components/order/CopyButton';
 import type { BankTransferDetails } from '@/lib/contract';
-import { fill } from '@/lib/copy';
+import { copy, fill } from '@/lib/copy';
 import { formatMoney } from '@/lib/money';
 
 /** Where to send the money, and what to write with it. */
-export function TransferDetails({ bank, totalKurus }: { bank: BankTransferDetails; totalKurus: number }) {
-  const lang = useLang();
-  const { confirmation } = useCopy();
+export function TransferDetails({ bank, totalCents }: { bank: BankTransferDetails; totalCents: number }) {
+  const { confirmation } = copy;
   const rows = [
     { label: confirmation.bankName, value: bank.bankName, copies: false },
     { label: confirmation.accountHolder, value: bank.accountHolder, copies: true },
@@ -21,7 +19,7 @@ export function TransferDetails({ bank, totalKurus }: { bank: BankTransferDetail
       <div className="card-header"><h2 className="card-title" id="order-transfer">{confirmation.transfer}</h2></div>
       <div className="card-body stack">
         {bank.isExample ? <p className="callout callout-warning">{confirmation.exampleBank}</p> : null}
-        <p>{fill(confirmation.transferIntro, { amount: formatMoney(totalKurus, lang) })}</p>
+        <p>{fill(confirmation.transferIntro, { amount: formatMoney(totalCents) })}</p>
         <dl className="order-facts">
           {rows.map(({ label, value, copies }) => (
             <div key={label}>

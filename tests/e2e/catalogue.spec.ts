@@ -1,26 +1,24 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { ProductCard, ProductDetail, ProductList, Variant } from '../../src/lib/contract';
-import { copyFor, fill } from '../../src/lib/copy';
+import { copy as en, fill } from '../../src/lib/copy';
 import { useSampleApi } from './fixtures/sample-api';
 
-const en = copyFor('en');
 const { productPage: words, shop } = en;
-const same = (text: string) => ({ en: text, tr: text });
 
 const CARD: ProductCard = {
   slug: 'speckled-mug',
-  title: same('Speckled mug'),
+  title: 'Speckled mug',
   category: 'kitchen',
-  fromPriceKurus: 40000,
-  compareAtKurus: null,
+  fromPriceCents: 2400,
+  compareAtCents: null,
   hasPriceRange: false,
   stock: 'in_stock',
   isNew: true,
-  image: { slug: 'speckled-mug', view: 'main', alt: same('A mug') },
+  image: { slug: 'speckled-mug', view: 'main', alt: 'A mug' },
   colors: [
-    { key: 'sand', label: same('Sand'), hex: '#D8C7A9' },
-    { key: 'ink', label: same('Ink'), hex: '#22303C' },
+    { key: 'sand', label: 'Sand', hex: '#D8C7A9' },
+    { key: 'ink', label: 'Ink', hex: '#22303C' },
   ],
 };
 
@@ -29,22 +27,22 @@ const variant = (colorKey: string, sizeKey: string, available: number): Variant 
   sku: `MUG-${colorKey}-${sizeKey}`,
   colorKey,
   sizeKey,
-  priceKurus: 40000,
-  compareAtKurus: null,
+  priceCents: 2400,
+  compareAtCents: null,
   stock: available === 0 ? 'sold_out' : available < 5 ? 'low_stock' : 'in_stock',
   available,
 });
 
 const detail = (sandSmall: number): ProductDetail => ({
   ...CARD,
-  description: same('A sample mug.'),
-  materials: same('Stoneware'),
-  care: same('Dishwasher safe'),
-  dimensions: same('9 cm'),
-  images: (['main', 'detail', 'room'] as const).map((view) => ({ slug: CARD.slug, view, alt: same(`Mug, ${view}`) })),
-  sizes: [{ key: 's', label: same('Small') }, { key: 'l', label: same('Large') }],
+  description: 'A sample mug.',
+  materials: 'Stoneware',
+  care: 'Dishwasher safe',
+  dimensions: '9 cm',
+  images: (['main', 'detail', 'room'] as const).map((view) => ({ slug: CARD.slug, view, alt: `Mug, ${view}` })),
+  sizes: [{ key: 's', label: 'Small' }, { key: 'l', label: 'Large' }],
   variants: [variant('sand', 's', sandSmall), variant('sand', 'l', 0), variant('ink', 'l', 3)],
-  related: [{ ...CARD, slug: 'serving-bowl', title: same('Serving bowl') }],
+  related: [{ ...CARD, slug: 'serving-bowl', title: 'Serving bowl' }],
 });
 
 /** Sample products over the sample API; the stock given back can be changed. */
@@ -81,6 +79,19 @@ test('the shop keeps its filters in the address', async ({ page }) => {
   await expect(page.getByRole('switch', { name: shop.inStock })).toBeChecked();
   await page.getByRole('button', { name: shop.clear }).click();
   await expect(page).toHaveURL(/\/shop$/);
+});
+
+test('a price typed in whole dollars reaches the API in cents', async ({ page }) => {
+  await sampleCatalogue(page);
+  await page.goto('/shop');
+  await page.getByLabel(shop.minimum).fill('20');
+  await page.getByLabel(shop.maximum).fill('1,250');
+  const asked = page.waitForRequest((request) => request.url().includes('maxCents'));
+  await page.keyboard.press('Enter');
+  const { searchParams } = new URL((await asked).url());
+  expect([searchParams.get('minCents'), searchParams.get('maxCents')]).toEqual(['2000', '125000']);
+  const name = fill(shop.priceBetween, { min: '$20', max: '$1,250' });
+  await expect(page.getByRole('button', { name: fill(shop.removeFilter, { name }) })).toBeVisible();
 });
 
 test('the products can be narrowed to one colour', async ({ page }) => {

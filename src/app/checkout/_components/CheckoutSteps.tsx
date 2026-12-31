@@ -1,10 +1,9 @@
 'use client';
 
-import { useCopy } from '@/components/LangProvider';
-import { fill } from '@/lib/copy';
+import { copy, fill } from '@/lib/copy';
 
 export function CheckoutSteps({ itemCount }: { itemCount: number }) {
-  const { checkout } = useCopy();
+  const { checkout } = copy;
   return (
     <ol className="steps checkout-steps">
       <li className="step">

@@ -1,8 +1,12 @@
 # UstaWork Orion
 
-An open-source online storefront for design and home goods, in English and
-Turkish with prices in ₺. A Next.js application on PostgreSQL. STARTER.md says how it is laid out and
-how UstaWork runs it.
+An open-source online storefront for design and home goods, in English with
+prices in US dollars (USD). A Next.js application on PostgreSQL. STARTER.md says
+how it is laid out and how UstaWork runs it.
+
+Amounts are stored and sent as whole US cents (`price_cents`, `totalCents`) and
+shown as dollars by `formatMoney` in `src/lib/money.ts`. Listed prices include
+VAT.
 
 ## Run it locally
 

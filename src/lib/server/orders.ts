@@ -27,12 +27,12 @@ export function newOrderCode(): string {
 }
 
 /** Refuses a cart that cannot be bought, or that is not what the buyer saw. */
-export function assertOrderable({ cart }: Pick<LoadedCart, 'cart'>, expectedTotalKurus: number): void {
+export function assertOrderable({ cart }: Pick<LoadedCart, 'cart'>, expectedTotalCents: number): void {
   if (cart.lines.length === 0) throw new ApiFailure('cart_empty');
   if (cart.lines.some((line) => line.problem !== null)) throw new ApiFailure('out_of_stock', { cart });
-  if (cart.totals.totalKurus !== expectedTotalKurus) throw new ApiFailure('cart_changed', { cart });
+  if (cart.totals.totalCents !== expectedTotalCents) throw new ApiFailure('cart_changed', { cart });
   // Only a code can bring a total down to nothing.
-  if (cart.totals.totalKurus <= 0) throw new ApiFailure('discount_invalid');
+  if (cart.totals.totalCents <= 0) throw new ApiFailure('discount_invalid');
 }
 
 /**
@@ -69,7 +69,7 @@ export async function createOrder(
         [cartId],
       );
       const loaded = await loadCart(client, cartId);
-      assertOrderable(loaded, request.expectedTotalKurus);
+      assertOrderable(loaded, request.expectedTotalCents);
       return { code: await saveOrder(client, cartId, loaded, request), created: true };
     });
   } catch (error) {
@@ -92,16 +92,16 @@ async function saveOrder(
   while (!order) {
     const { rows } = await client.query<{ id: string; code: string }>(
       `INSERT INTO orders (
-         code, cart_id, idempotency_key, lang, email, full_name, phone, address_line, district, city, postal_code,
+         code, cart_id, idempotency_key, email, full_name, phone, address_line, region, city, postal_code,
          note, payment_method, discount_id, discount_code,
-         subtotal_kurus, discount_kurus, shipping_kurus, total_kurus, vat_included_kurus)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+         subtotal_cents, discount_cents, shipping_cents, total_cents, vat_included_cents)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
        ON CONFLICT (code) DO NOTHING RETURNING id, code`,
       [
-        newOrderCode(), cartId, request.idempotencyKey, request.lang, request.email, request.fullName, request.phone,
-        request.addressLine, request.district, request.city, request.postalCode, request.note || null,
+        newOrderCode(), cartId, request.idempotencyKey, request.email, request.fullName, request.phone,
+        request.addressLine, request.region, request.city, request.postalCode, request.note || null,
         request.paymentMethod, used?.id ?? null, used?.code ?? null,
-        totals.subtotalKurus, totals.discountKurus, totals.shippingKurus, totals.totalKurus, totals.vatIncludedKurus,
+        totals.subtotalCents, totals.discountCents, totals.shippingCents, totals.totalCents, totals.vatIncludedCents,
       ],
     );
     order = rows[0];
@@ -112,27 +112,22 @@ async function saveOrder(
     position: index + 1,
     product_slug: item.productSlug,
     sku: item.sku,
-    title_en: item.title.en,
-    title_tr: item.title.tr,
-    color_en: item.color?.en ?? null,
-    color_tr: item.color?.tr ?? null,
-    size_en: item.size?.en ?? null,
-    size_tr: item.size?.tr ?? null,
-    image_alt_en: (item.imageAlt ?? item.title).en,
-    image_alt_tr: (item.imageAlt ?? item.title).tr,
-    unit_price_kurus: item.unitPriceKurus,
+    title: item.title,
+    color: item.color,
+    size: item.size,
+    image_alt: item.imageAlt ?? item.title,
+    unit_price_cents: item.unitPriceCents,
     quantity: item.quantity,
   }));
   await client.query(
     `INSERT INTO order_items (
-       order_id, variant_id, position, product_slug, sku, title_en, title_tr, color_en, color_tr, size_en, size_tr,
-       image_alt_en, image_alt_tr, unit_price_kurus, quantity, line_total_kurus)
-     SELECT $1, variant_id, position, product_slug, sku, title_en, title_tr, color_en, color_tr, size_en, size_tr,
-       image_alt_en, image_alt_tr, unit_price_kurus, quantity, unit_price_kurus::bigint * quantity
+       order_id, variant_id, position, product_slug, sku, title, color, size, image_alt,
+       unit_price_cents, quantity, line_total_cents)
+     SELECT $1, variant_id, position, product_slug, sku, title, color, size, image_alt,
+       unit_price_cents, quantity, unit_price_cents::bigint * quantity
      FROM jsonb_to_recordset($2::jsonb) AS s (
-       variant_id uuid, position integer, product_slug text, sku text, title_en text, title_tr text,
-       color_en text, color_tr text, size_en text, size_tr text, image_alt_en text, image_alt_tr text,
-       unit_price_kurus integer, quantity integer)`,
+       variant_id uuid, position integer, product_slug text, sku text, title text,
+       color text, size text, image_alt text, unit_price_cents integer, quantity integer)`,
     [order.id, JSON.stringify(snapshot)],
   );
   await client.query(`INSERT INTO order_events (order_id, status) VALUES ($1, 'pending')`, [order.id]);
@@ -151,16 +146,13 @@ async function saveOrder(
 const SUMMARY_COLUMNS = `
   o.code, o.status, o.created_at AS "createdAt", o.payment_method AS "paymentMethod",
   jsonb_build_object(
-    'subtotalKurus', o.subtotal_kurus, 'discountKurus', o.discount_kurus, 'shippingKurus', o.shipping_kurus,
-    'totalKurus', o.total_kurus, 'vatIncludedKurus', o.vat_included_kurus) AS totals,
+    'subtotalCents', o.subtotal_cents, 'discountCents', o.discount_cents, 'shippingCents', o.shipping_cents,
+    'totalCents', o.total_cents, 'vatIncludedCents', o.vat_included_cents) AS totals,
   (SELECT coalesce(jsonb_agg(jsonb_build_object(
             'productSlug', i.product_slug,
-            'title', jsonb_build_object('en', i.title_en, 'tr', i.title_tr),
-            'color', CASE WHEN i.color_en IS NOT NULL THEN jsonb_build_object('en', i.color_en, 'tr', i.color_tr) END,
-            'size', CASE WHEN i.size_en IS NOT NULL THEN jsonb_build_object('en', i.size_en, 'tr', i.size_tr) END,
-            'image', jsonb_build_object('slug', i.product_slug, 'view', 'main',
-              'alt', jsonb_build_object('en', i.image_alt_en, 'tr', i.image_alt_tr)),
-            'unitPriceKurus', i.unit_price_kurus, 'quantity', i.quantity, 'lineTotalKurus', i.line_total_kurus)
+            'title', i.title, 'color', i.color, 'size', i.size,
+            'image', jsonb_build_object('slug', i.product_slug, 'view', 'main', 'alt', i.image_alt),
+            'unitPriceCents', i.unit_price_cents, 'quantity', i.quantity, 'lineTotalCents', i.line_total_cents)
             ORDER BY i.position), '[]')
    FROM order_items i WHERE i.order_id = o.id) AS lines`;
 
@@ -181,7 +173,7 @@ export async function getOrderConfirmation(code: string): Promise<OrderConfirmat
   if (!ORDER_CODE.test(code)) return null;
   const { rows } = await db().query<ConfirmationRow>(
     `SELECT ${SUMMARY_COLUMNS}, o.email, o.full_name AS "fullName", o.phone, o.address_line AS "addressLine",
-            o.district, o.city, o.postal_code AS "postalCode", o.discount_code AS "discountCode"
+            o.region, o.city, o.postal_code AS "postalCode", o.discount_code AS "discountCode"
      FROM orders o WHERE o.code = $1`,
     [code],
   );

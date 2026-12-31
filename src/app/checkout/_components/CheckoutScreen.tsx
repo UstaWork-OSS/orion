@@ -5,12 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useCart } from '@/components/CartProvider';
 import { Icon } from '@/components/Icon';
-import { useCopy, useLang } from '@/components/LangProvider';
 import { checkDetails, DETAIL_NAMES, newIdempotencyKey, readDetails, type FieldProblems } from '@/components/order/checkout-form';
 import { OrderLines } from '@/components/order/OrderLines';
 import { TotalsList } from '@/components/TotalsList';
 import type { ApiErrorCode, Cart, PaymentMethod } from '@/lib/contract';
-import { fill } from '@/lib/copy';
+import { copy, fill } from '@/lib/copy';
 import { formatMoney } from '@/lib/money';
 import { storefront, toFailure } from '@/lib/storefront-client';
 import { AddressFields } from './AddressFields';
@@ -26,9 +25,8 @@ function focusFirst(form: HTMLFormElement, names: string[]) {
 }
 
 export function CheckoutScreen() {
-  const lang = useLang();
   const router = useRouter();
-  const { apiErrors, bag, checkout, discount, error, footer, loading, totals } = useCopy();
+  const { apiErrors, bag, checkout, discount, error, footer, loading, totals } = copy;
   const { cart: liveCart, failed, openBag, refresh, replaceCart } = useCart();
   const key = useRef<string | null>(null);
   const inFlight = useRef(false);
@@ -70,8 +68,7 @@ export function CheckoutScreen() {
       const { code } = await storefront.createOrder({
         ...details,
         idempotencyKey: key.current,
-        expectedTotalKurus: cart.totals.totalKurus,
-        lang,
+        expectedTotalCents: cart.totals.totalCents,
         paymentMethod: payment,
       });
       // Stays in the sending state until the confirmation has opened.
@@ -131,7 +128,7 @@ export function CheckoutScreen() {
     );
   }
 
-  const shipping = cart.totals.shippingKurus === 0 ? totals.free : formatMoney(cart.totals.shippingKurus, lang);
+  const shipping = cart.totals.shippingCents === 0 ? totals.free : formatMoney(cart.totals.shippingCents);
   const payments = [
     { value: 'cash_on_delivery', label: checkout.cash, hint: checkout.cashHint },
     { value: 'bank_transfer', label: checkout.bank, hint: checkout.bankHint },
@@ -179,7 +176,7 @@ export function CheckoutScreen() {
               {fields.terms ? <p className="field-error" id="checkout-terms-error">{checkout.termsRequired}</p> : null}
               <a className="small" href="/delivery-returns" target="_blank" rel="noopener">{footer.delivery}</a>
               <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={sending || !cart.canCheckout}>
-                {sending ? checkout.sending : fill(checkout.submit, { amount: formatMoney(cart.totals.totalKurus, lang) })}
+                {sending ? checkout.sending : fill(checkout.submit, { amount: formatMoney(cart.totals.totalCents) })}
               </button>
             </div>
           </section>

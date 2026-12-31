@@ -1,14 +1,12 @@
 'use client';
 
-import { useCopy, useLang } from '@/components/LangProvider';
 import { useStore } from '@/components/StoreProvider';
 import { StoreText } from '@/components/StoreText';
-import { localize } from '@/lib/lang';
+import { copy } from '@/lib/copy';
 
 /** The delivery and return terms the store has set. */
 export function StoreTerms() {
-  const lang = useLang();
-  const { error, footer, home, loading, terms } = useCopy();
+  const { error, footer, home, loading, terms } = copy;
   const { store, failed, retry } = useStore();
   if (!store && failed) {
     return (
@@ -32,12 +30,12 @@ export function StoreTerms() {
     <div className="grid-2">
       <section className="feature">
         <h2>{terms.delivery} {example}</h2>
-        <p className="prose">{localize(store.deliveryTerms, lang)}</p>
+        <p className="prose">{store.deliveryTerms}</p>
         <p><StoreText text={home.shipBody} /></p>
       </section>
       <section className="feature">
         <h2>{terms.returns} {example}</h2>
-        <p className="prose">{localize(store.returnTerms, lang)}</p>
+        <p className="prose">{store.returnTerms}</p>
       </section>
     </div>
   );

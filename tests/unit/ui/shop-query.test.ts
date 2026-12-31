@@ -18,14 +18,14 @@ describe('shop filters', () => {
     expect(read(`q=${'a'.repeat(200)}`).q).toHaveLength(80);
   });
 
-  it('reach the API in kuruş', () => {
-    expect(toProductQuery('decor', { ...NO_FILTERS, color: 'sand', min: 0, max: 250 })).toMatchObject({ category: 'decor', color: 'sand', minKurus: 0, maxKurus: 25000 });
+  it('reach the API in cents', () => {
+    expect(toProductQuery('decor', { ...NO_FILTERS, color: 'sand', min: 0, max: 250 })).toMatchObject({ category: 'decor', color: 'sand', minCents: 0, maxCents: 25000 });
   });
 });
 
 describe('readPrice', () => {
-  it('takes whole lira with or without a thousands separator', () => {
-    expect(['500', ' 1.250 ', '1,250'].map(readPrice)).toEqual([500, 1250, 1250]);
-    expect(['', '12,50', '-1', '1e3', '9999999'].map(readPrice)).toEqual([null, null, null, null, null]);
+  it('takes whole dollars with or without a thousands separator', () => {
+    expect(['500', ' 1250 ', '1,250'].map(readPrice)).toEqual([500, 1250, 1250]);
+    expect(['', '12,50', '1.250', '12.50', '-1', '1e3', '9999999'].map(readPrice)).toEqual(Array(7).fill(null));
   });
 });

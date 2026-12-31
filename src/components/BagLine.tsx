@@ -3,12 +3,10 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Icon } from '@/components/Icon';
-import { useCopy, useLang } from '@/components/LangProvider';
 import { Photo } from '@/components/Photo';
 import type { CartLine } from '@/lib/contract';
-import { fill } from '@/lib/copy';
+import { copy, fill } from '@/lib/copy';
 import { productPhoto } from '@/lib/images';
-import { localize } from '@/lib/lang';
 import { formatMoney } from '@/lib/money';
 
 /** The most of one variant the API takes. */
@@ -22,12 +20,11 @@ type Props = {
 };
 
 export function BagLine({ line, onQuantity, onRemove, onLeave }: Props) {
-  const lang = useLang();
-  const { bag } = useCopy();
+  const { bag } = copy;
   // What the person asked for, shown until the server has answered.
   const [wanted, setWanted] = useState<number | null>(null);
-  const title = localize(line.title, lang);
-  const options = [line.color, line.size].flatMap((option) => (option ? [localize(option, lang)] : []));
+  const { title } = line;
+  const options = [line.color, line.size].filter(Boolean);
   const quantity = wanted ?? line.quantity;
   const most = Math.min(MAX_QUANTITY, line.available);
 
@@ -40,11 +37,11 @@ export function BagLine({ line, onQuantity, onRemove, onLeave }: Props) {
 
   return (
     <li className="bag-line">
-      <Photo src={productPhoto(line.image.slug, line.image.view)} alt={localize(line.image.alt, lang)} compact />
+      <Photo src={productPhoto(line.image.slug, line.image.view)} alt={line.image.alt} compact />
       <div className="bag-line-main">
         <Link href={`/product/${line.productSlug}`} onClick={onLeave}>{title}</Link>
         {options.length > 0 ? <p className="caption">{options.join(' · ')}</p> : null}
-        <p className="caption num">{fill(bag.each, { amount: formatMoney(line.unitPriceKurus, lang) })}</p>
+        <p className="caption num">{fill(bag.each, { amount: formatMoney(line.unitPriceCents) })}</p>
         {line.problem === 'sold_out' ? <p className="field-error">{bag.soldOut}</p> : null}
         {line.problem === 'insufficient_stock' ? (
           <p className="field-error">
@@ -71,7 +68,7 @@ export function BagLine({ line, onQuantity, onRemove, onLeave }: Props) {
           </button>
         </div>
       </div>
-      <strong className="num">{formatMoney(line.lineTotalKurus, lang)}</strong>
+      <strong className="num">{formatMoney(line.lineTotalCents)}</strong>
     </li>
   );
 }
