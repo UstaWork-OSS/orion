@@ -1,2 +1,35 @@
-# orion
-UstaWork Orion — Open-source e-commerce storefront with catalog, cart, checkout, and order tracking. Built, tested, and security-audited in the open by UstaWork.
+# UstaWork Orion
+
+An open-source online storefront for design and home goods, in English and
+Turkish with prices in ₺. A Next.js application on PostgreSQL. STARTER.md says how it is laid out and
+how UstaWork runs it.
+
+## Run it locally
+
+You need Docker with Compose.
+
+```sh
+export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+export APP_URL=http://localhost:3000
+export APP_SECRET="$(openssl rand -hex 32)"
+export NODE_ENV=production
+
+docker compose build
+docker compose up -d db
+docker compose run --rm --no-deps web node scripts/migrate.mjs
+docker compose run --rm --no-deps web node scripts/demo.mjs
+docker compose up -d web
+```
+
+Open http://localhost:3000. `docker compose down -v` removes it and its data.
+
+## Develop
+
+```sh
+npm ci
+npm run dev        # needs DATABASE_URL and APP_URL in the environment
+npm run lint
+npm run typecheck
+npm test           # unit tests
+BASE_URL=http://localhost:3000 npm run test:e2e   # against a running app
+```
